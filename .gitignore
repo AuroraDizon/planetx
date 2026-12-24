@@ -1,0 +1,14 @@
+/planetx
+/planetx-*
+*.exe
+/android/out/
+/android/gen/
+/android/obj/
+/android/assets/
+/android/key.jks
+/android/javac.log
+/build/
+/android/key.pass
+/update.key
+*.new
+*.old

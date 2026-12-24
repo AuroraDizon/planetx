@@ -1,0 +1,12 @@
+This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of
+the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the
+Creative Commons Attribution 4.0 International License, available at
+https://creativecommons.org/licenses/by/4.0/legalcode.
+
+The machine-readable version these files were made from is the 5e-database project
+(https://github.com/5e-bits/5e-database), MIT License,
+Copyright (c) 2018-2020 Adrian Padua, Christopher Ward.
+
+Changes: shortened field names, joined words that were split at line ends.
+Planet X is a fan-made tool. It isn't made, endorsed or sponsored by Wizards of the Coast or
+D&D Beyond, and it contains nothing from the rulebooks beyond the SRD.

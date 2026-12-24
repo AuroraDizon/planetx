@@ -1,0 +1,21 @@
+# Planet X server for Linux. Install steps: docs/GUIDE.md, "A Linux server".
+# Players in other homes: use Tailscale (see the guide), or your own domain name: forward ports 80
+# and 443 to this computer and add  --domain games.example.com  to the ExecStart line.
+[Unit]
+Description=Planet X server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=planetx
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+ExecStart=/usr/local/bin/planetx --server --edition open --listen 0.0.0.0:47902 --data /var/lib/planetx
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/lib/planetx
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

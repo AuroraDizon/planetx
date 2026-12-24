@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Planet X
+Comment=Sheets, maps, dice, story and video calls for your tabletop games
+Exec=planetx
+Icon=planet-x
+Terminal=false
+Categories=Game;RolePlaying;
+StartupWMClass=planetx
