@@ -1046,7 +1046,7 @@ function rollNode(m){
   const d = m.roll || {}, wait = Dice.isHidden(m.uid), who = d.who && d.who !== m.author ? d.who : "";
   return el("div", {class: "roll" + (wait ? " rolling" : d.nat ? " " + d.nat : "")}, d20Icon(),
     el("span", {class: "roll-body"}, el("small", {}, d.label ? (who ? who + " · " : "") + d.label : `${who || m.author} rolled ${d.expr}`), wait ? el("small", {class: "roll-parts"}, "the dice are rolling…") : d.breakdown ? el("small", {class: "roll-parts"}, d.breakdown) : null,
-      !wait && d.nat ? el("small", {class: "roll-nat"}, d.nat === "crit" ? "Natural 20!" : "Natural 1") : null),
+      !wait && d.nat ? el("small", {class: "roll-nat"}, d.nat === "crit" ? (d.dice && !d.dice.some(x => x[0] === 20 && x[1] === 20 && !x[2]) ? "Critical hit!" : "Natural 20!") : "Natural 1") : null),
     el("b", {class: "roll-total"}, wait ? "…" : String(d.total)));
 }
 let sending = false;

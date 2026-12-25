@@ -33,7 +33,7 @@ var dmWrites = map[string]bool{
 }
 
 // personal: records that belong to one person ("cs:<account>.<id>")
-var personal = map[string]bool{"cs": true, "cl": true, "ab": true}
+var personal = map[string]bool{"cs": true, "cl": true, "ab": true, "wp": true}
 
 func cutKey(k string) (kind, rest string) {
 	kind, rest, _ = strings.Cut(k, ":")

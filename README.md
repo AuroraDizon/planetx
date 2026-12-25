@@ -51,6 +51,9 @@ never see it.
 
 **For players**
 - Character sheets with the free 2024 rules, multiclassing, level-ups that show what you gain, death saves and spell slots
+- A step-by-step character creator, and a list on the sheet of what isn't chosen yet
+- Feats that ask for their choices and change the sheet, buffs and debuffs, and resistances, immunities and weaknesses
+- An Armory for weapons and items you make up, and sheets in your own colours with boxes of your own
 - Your own ability scores: standard set, point buy, rolled or typed in. Nothing is filled in for you
 - Bring in a character from D&D Beyond's own PDF export
 - Ability cards that can roll dice, change your form and start a song from the server or Spotify
@@ -139,7 +142,7 @@ android/build.sh                                                # Android (the s
 - `web/` is the app's screens, built into the program.
 - `web-src/dice3d.js` is the 3D dice; `tools/build-dice.sh` bundles it with three.js and cannon-es.
 - `tools/srd.py` makes `web/srd/` from the SRD 5.2.1 data.
-- `tools/winres.py planetx.ico 1.1.1` remakes the Windows icon and version details.
+- `tools/winres.py planetx.ico 1.2.0` remakes the Windows icon and version details.
 - Leave Windows builds unstripped: stripped Go programs set off antivirus programs more often.
 
 ### Releases and one-click updates

@@ -2,15 +2,15 @@
 /* Planet X: your account on the server, the admin panel, friends and profiles,
    feedback, and the update check. */
 
-const APP_VERSION = "1.1.1";
-const APP_BUILD = "2026-12-25 03:04"; // set by tools/stamp.sh at each build, so two builds of one version can be told apart
+const APP_VERSION = "1.2.0";
+const APP_BUILD = "2026-12-25 03:26"; // set by tools/stamp.sh at each build, so two builds of one version can be told apart
 // the project's community chat, shown in Settings › Help and updates when set (forks: put your own, or "")
 const COMMUNITY_URL = "";
 // append, leaving out anything that's null or false
 function put(parent, ...kids){ parent.append(...kids.flat(Infinity).filter(k => k != null && k !== false)); return parent; }
 
 const FEATURE_LABELS = {
-  story: "Story", sheets: "Character sheets", abilities: "Abilities", maps: "Maps", monsters: "Monsters", gallery: "Gallery", party: "Party (quests, loot, next session)", dice: "Dice",
+  story: "Story", sheets: "Character sheets", abilities: "Abilities", armory: "Armory (homebrew)", maps: "Maps", monsters: "Monsters", gallery: "Gallery", party: "Party (quests, loot, next session)", dice: "Dice",
   forum: "Forum", notebook: "Notebook", journal: "Journal", watch: "Watch (videos from the server)",
   read: "Library (rulebooks, PDFs, ebooks and comics)", music: "Music", board: "Whiteboard",
   files: "Files tab", bookmarks: "Bookmarked messages", split: "Split screen", calls: "Video calls",

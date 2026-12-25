@@ -34,11 +34,13 @@ const Dice = (() => {
     return {expr: label, total, breakdown: groups.length === 1 && groups[0].dice.length === 1 && !add ? "" : parts.join(""), nat, dice: groups.flatMap(g => g.dice.map(d => [d.s, d.v, d.x ? 1 : 0])), mod: add};
   }
   /* adv: 1 advantage, -1 disadvantage (the first d20 is rolled twice) */
-  async function roll(expr, {label = "", adv: a = 0, who = "", secret: sec = null, quiet = false, crit = false} = {}){
+  async function roll(expr, {label = "", adv: a = 0, who = "", secret: sec = null, quiet = false, crit = false, critAt = 20, low = 0, best = 0} = {}){
     let ex = String(expr).toLowerCase().replace(/\s/g, "").replace(/−/g, "-");
     if (a) ex = ex.replace(/^1?d20/, a > 0 ? "2d20kh1" : "2d20kl1");
     if (crit) ex = twice(ex);
-    const r = compute(ex); if (!r){ toast("Try something like d20, 2d6+3 or 4d6kh3.", 5000); return null; }
+    // low: damage dice under it count as it; best: roll everything twice and keep the better
+    const tame = r => { if (r && low){ const small = r.dice.filter(d => d[0] !== 20 && !d[2] && d[1] < low); if (small.length){ const more = small.reduce((t, d) => t + low - d[1], 0); r.total += more; r.breakdown = (r.breakdown || String(r.dice[0][1])) + ` + ${more} (1 and 2 count as ${low})`; } } return r; };
+    let r = tame(compute(ex)); if (r && best){ const o = tame(compute(ex)), [a1, b1] = o.total > r.total ? [o, r] : [r, o]; r = {...a1, breakdown: `${a1.breakdown || a1.total}; the other roll was ${b1.total}`}; } if (r && critAt < 20 && !r.nat && /^(1?d20|2d20k)/.test(ex)){ const v = r.dice.find(d => d[0] === 20 && !d[2])?.[1]; if (v >= critAt) r.nat = "crit"; } if (!r){ toast("Try something like d20, 2d6+3 or 4d6kh3.", 5000); return null; }
     if (a) r.expr = String(expr).replace(/\s/g, "").replace(/^1d/, "d") + (a > 0 ? " with advantage" : " with disadvantage");
     if (crit) r.crit = 1;
     const isSecret = sec ?? (secret && PX.isDM()), uid = randHex(12), room = R();
@@ -108,7 +110,7 @@ const Dice = (() => {
     $("#diceBanner")?.remove(); const b = el("div", {id: "diceBanner", class: (r.nat || "") + (r.secret ? " secret" : ""), role: "status"});
     b.innerHTML = FRAME;
     b.append(el("div", {class: "db-in"}, el("div", {class: "db-who"}, el("b", {}, r.who || r.by), el("span", {}, r.label || r.expr), el("small", {}, r.breakdown || r.expr), r.secret ? el("small", {}, "🤫 only Dungeon Masters see this") : null),
-      el("div", {class: "db-total"}, String(r.total)), r.nat ? el("div", {class: "db-nat"}, r.nat === "crit" ? "Natural 20!" : "Natural 1…") : r.crit ? el("div", {class: "db-nat"}, "Critical damage!") : null));
+      el("div", {class: "db-total"}, String(r.total)), r.nat ? el("div", {class: "db-nat"}, r.nat === "crit" ? (r.dice?.some(d => d[0] === 20 && d[1] === 20 && !d[2]) ? "Natural 20!" : "Critical hit!") : "Natural 1…") : r.crit ? el("div", {class: "db-nat"}, "Critical damage!") : null));
     document.body.append(b);
     return new Promise(res => { const f = () => { removeEventListener("pointerdown", f, true); res(); }; setTimeout(() => addEventListener("pointerdown", f, true), 350); });
   }

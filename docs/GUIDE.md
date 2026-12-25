@@ -67,6 +67,7 @@ server with `--domain`; see section 8. Players on the same Wi-Fi can use the add
 | **Story** | What happened, chapter by chapter, with pictures. The Dungeon Master writes; players read, like and comment. A draft stays hidden until it's shared. |
 | **Sheets** | Character sheets with the 2024 rules. Tap a number to roll it. More below. |
 | **Abilities** | Cards with a button that says whatever you write on it, such as "Cast Speed". A card can have a song from the server, a whole folder of songs, or a Spotify link. A card can also change a character into another form. Pressing the button starts it, and a folder or a playlist starts on a random song. Spotify plays short previews until you sign in to it in its little player. |
+| **Armory** | Weapons, armour and other things your group makes up. Choose the dice, bonuses, extra damage, what it changes and a picture, then **Give to…** a character: it shows up under their attacks by itself. The Dungeon Master can keep one secret until it's found. |
 | **Maps** | Paint land, water and roads, place mountains, trees, towns and dungeon walls, and write names. Rivers join where they meet. Walls go straight; hold Shift for exact angles, or choose Freehand. ⚙ changes the map's size, also later. Cover parts and uncover them as the party explores. |
 | **Whiteboard** | Bring in a map or any picture, then put pictures and playing pieces on top and move them. Has a grid, a ruler and covers. Pieces can be hidden until you reveal them. |
 | **Monsters** | Over 300 monsters to search. Add one to an encounter, show it to the players, or make your own. The **Monster manual** button opens the PDF you choose. |
@@ -80,12 +81,24 @@ server with `--domain`; see section 8. Players on the same Wi-Fi can use the add
 The whole sheet stays on the screen, and each part scrolls by itself. The ⛶ button beside the tabs hides
 the chat and gives the sheet all the room.
 
-- **New character.** Choose your own ability scores: the standard set, point buy, rolled, or typed in. Nothing is
-  filled in for you. **Suggest** puts the numbers where the class uses them, if you want that.
-  Moving somebody over from another sheet? **Type their exact scores** takes any number, and so does **Edit** on the sheet later.
+- **New character** goes one step at a time: the idea, species, class, background, scores, training, gear, spells and
+  story, with the character growing beside it. You can jump between steps, and closing it keeps what you chose.
+  Nothing is filled in for you. **Suggest** puts the scores where the class uses them, if you want that. Moving
+  somebody over from another sheet? **Type them in** takes any score, and so does **Edit** on the sheet later.
+- **⚑ To finish** at the top of a sheet lists what hasn't been chosen yet. Characters from before version 1.2 are
+  asked too: if something is in their numbers already, press **Already on the sheet**.
+- **Feats and features** ask for what they let you choose, such as which skills or which score, and then change the
+  sheet. Change a choice later in the Features tab. A feat you write yourself can change numbers too.
+- **Buffs and debuffs.** *+ Buff* has the common ones, such as Bless, and makes your own. They count in every number
+  and roll. Click one to pause it, × to end it.
+- **Change any number.** Press **Edit**, then a skill or save, or **± Adjust the numbers**, to add to it or take from it for
+  good. Rest the mouse on a number to see where it comes from.
+- **Defenses** is a tab for resistances, immunities and weaknesses, also ones you name yourself. Choose the kind of
+  damage beside the **Damage** button and they're counted for you.
+- **Make it yours.** ⋯, **Make the sheet yours**: a colour, a picture behind it, which parts show, and boxes of your own.
 - **Classes.** Press the line under the name to change class, subclass or levels at any time, or to add a second class
   (multiclass). **About** says what a class is and what every level gives.
-- **Level up** shows what you gain, lets you choose which class gets the level, and asks for the choices.
+- **Level up** shows everything you gain first, then asks for the choices that come with that level.
 - **Spells.** The Spells tab shows yours, with their full text. **Choose spells** adds more. You can also type in a
   spell from your own book.
 - **Other books.** The app only has the free rules, with one subclass for each class. You can type in any
@@ -112,7 +125,7 @@ Dungeon Master can roll in secret. Colours and sounds are in Settings, under Dic
 After a natural 20 to hit, the damage button beside it turns gold and rolls twice the dice by itself.
 
 **Conditions of your own.** Press *+ Condition* on a sheet or the DM Screen, then *Your own condition*. Give it
-a name, an icon and what it does. The whole campaign can use it from then on.
+a name, an icon and what it does, also to the numbers on the sheet. The whole campaign can use it from then on.
 
 **More room.** Drag the line between the chat and the tabs to make either side wider. Double-click it for the
 usual size.

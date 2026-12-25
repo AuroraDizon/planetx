@@ -165,11 +165,11 @@ const Conds = {
   ICONS: ["✴️", "🔥", "❄️", "☠️", "🩸", "🌀", "🕸️", "🌙", "☀️", "🌊", "🪶", "🛡️", "⏳", "🎭", "🧠", "🐸", "🍺", "🍀", "👁️", "🪄"],
   // then: called with the name once it's kept, or with nothing after deleting it
   edit(c, then = () => {}){ const back = n => { closeModal(); then(n); };
-    modal(c ? "Change " + c.n : "Your own condition", b => { let ic = c?.ic || this.ICONS[0]; const n = el("input", {class: "field", placeholder: "Hexed", maxlength: 40, value: c?.n || "", disabled: !!c}), d = el("textarea", {class: "field", rows: 4, placeholder: "What it does, so everyone can look it up"}), row = el("div", {class: "ic-row"}); d.value = c?.d || "";
+    modal(c ? "Change " + c.n : "Your own condition", b => { let fx = null, ic = c?.ic || this.ICONS[0]; const n = el("input", {class: "field", placeholder: "Hexed", maxlength: 40, value: c?.n || "", disabled: !!c}), d = el("textarea", {class: "field", rows: 4, placeholder: "What it does, so everyone can look it up"}), row = el("div", {class: "ic-row"}); d.value = c?.d || "";
       const draw = () => row.replaceChildren(...this.ICONS.map(x => el("button", {class: "btn icon", "aria-pressed": x === ic, "aria-label": "Icon " + x, onclick: () => { ic = x; draw(); }}, x))); draw();
-      b.append(el("label", {class: "lab"}, "Name"), n, el("label", {class: "lab"}, "Icon"), row, el("label", {class: "lab"}, "What it does"), d, el("p", {class: "note"}, "Everyone in this campaign can see it and use it."),
+      b.append(el("label", {class: "lab"}, "Name"), n, el("label", {class: "lab"}, "Icon"), row, el("label", {class: "lab"}, "What it does"), d, el("label", {class: "lab"}, "What it changes on the sheet of whoever has it"), Kit.fxEditor(c?.fx, x => { fx = x; }), el("p", {class: "note"}, "Everyone in this campaign can see it and use it."),
         el("div", {class: "setrow"}, c ? el("button", {class: "btn danger", onclick: async () => { await PX.del(R(), "cc:" + c.id); back(); }}, "Delete") : el("span"), el("button", {class: "btn primary", onclick: async () => { const name = n.value.trim(); if (!name) return n.focus(); if (!c && this.names().some(x => x.toLowerCase() === name.toLowerCase())) return toast("There's already a condition with that name.");
-          await PX.patch(R(), "cc:" + (c?.id || randHex(6)), {n: name, ic, d: d.value.trim(), ...(c ? {} : {who: PX.uid()})}); back(name); }}, "Save"))); if (!c) n.focus(); }); },
+          await PX.patch(R(), "cc:" + (c?.id || randHex(6)), {n: name, ic, d: d.value.trim(), ...(fx ? {fx} : {}), ...(c ? {} : {who: PX.uid()})}); back(name); }}, "Save"))); if (!c) n.focus(); }, {wide: true}); },
 };
 function condPopup(name){
   const own = Conds.find(name); if (own) return modal(`${own.ic} ${own.n}`, b => b.append(own.d ? PX.rich(own.d, own.n) : el("p", {class: "note"}, "Nobody has written down what this one does yet."), PX.isDM() || own.who === PX.uid() ? el("div", {class: "setrow end"}, el("button", {class: "btn", onclick: () => Conds.edit(own)}, "Change it")) : ""));
@@ -179,4 +179,4 @@ const srdNote = () => el("p", {class: "note srd-note"}, "Rules text: SRD 5.2.1, 
 
 /* the usual order of the tabs: the game first */
 TAB_DEFAULT.splice(0, TAB_DEFAULT.length, "note", "diary", "board", "read", "watch", "forum", "files");
-const TAB_ORDER = ["dm", "story", "sheets", "abilities", "maps", "board", "monsters", "gallery", "party", "read", "note", "diary", "watch", "forum", "files"];
+const TAB_ORDER = ["dm", "story", "sheets", "abilities", "armory", "maps", "board", "monsters", "gallery", "party", "read", "note", "diary", "watch", "forum", "files"];
