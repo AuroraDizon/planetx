@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/screenshots/logo.png" width="180" alt="Planet X's logo: a red planet shaped like a twenty-sided die, with a silver ring"></p>
+<p align="center"><img src="docs/screenshots/logo.png" width="180" alt="Planet X's logo: a shiny red metal twenty-sided die with a silver X and a tilted silver ring, inside a dark red metal circle"></p>
 
 # Planet X
 
