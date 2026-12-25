@@ -17,7 +17,7 @@ Planet X is the far-off planet astronomers are still looking for. It's part of t
 > **Public beta.** Planet X works, but it's new. Expect rough edges, and please
 > [report what you find](#reporting-problems).
 
-![Four heroes on a bridge of floating stones, with the turn order above, the chat beside it and a big red d20 that just landed on 17](docs/screenshots/table.jpg)
+![Four heroes on a bridge of floating stones, with the turn order above, the chat beside it and a big red d20 that just landed on 16](docs/screenshots/table.jpg)
 
 ## A look around
 
@@ -35,7 +35,7 @@ never see it.
 
 **Dice that tumble across the table.** Everyone sees the same roll land.
 
-![Eight red dice for a fireball, 27 in all](docs/screenshots/dice.jpg)
+![Eight red dice for a fireball, 22 in all](docs/screenshots/dice.jpg)
 
 **One character, two forms.** For heroes who turn into something else: a second sheet, one press away.
 
