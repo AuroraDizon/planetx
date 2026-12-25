@@ -82,6 +82,7 @@ the chat and gives the sheet all the room.
 
 - **New character.** Choose your own ability scores: the standard set, point buy, rolled, or typed in. Nothing is
   filled in for you. **Suggest** puts the numbers where the class uses them, if you want that.
+  Moving somebody over from another sheet? **Type their exact scores** takes any number, and so does **Edit** on the sheet later.
 - **Classes.** Press the line under the name to change class, subclass or levels at any time, or to add a second class
   (multiclass). **About** says what a class is and what every level gives.
 - **Level up** shows what you gain, lets you choose which class gets the level, and asks for the choices.
@@ -107,7 +108,14 @@ showing (Ctrl+P, Save as PDF) and choose both files. The file is read on your ow
 your D&D Beyond password. To bring in changes later, press ⋯ on the sheet and choose the new PDF.
 
 **Dice.** Press the red die, pick your dice and roll. You can also type `/r 2d6+3` in the chat. The
-Dungeon Master can roll in secret. Colours and sounds are in Settings, under Dice.
+Dungeon Master can roll in secret. Colours and sounds are in Settings, under Dice. The Coin button flips a coin.
+After a natural 20 to hit, the damage button beside it turns gold and rolls twice the dice by itself.
+
+**Conditions of your own.** Press *+ Condition* on a sheet or the DM Screen, then *Your own condition*. Give it
+a name, an icon and what it does. The whole campaign can use it from then on.
+
+**More room.** Drag the line between the chat and the tabs to make either side wider. Double-click it for the
+usual size.
 
 **Pop out.** The ⧉ button beside the tabs opens the tab in a window of its own, for a second screen.
 Phones don't have this.

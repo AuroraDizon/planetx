@@ -155,7 +155,24 @@ const COND_ICON = {Blinded: "🙈", Charmed: "💗", Deafened: "🔇", Frightene
 const SKILLS = [["Acrobatics", "dex"], ["Animal Handling", "wis"], ["Arcana", "int"], ["Athletics", "str"], ["Deception", "cha"], ["History", "int"], ["Insight", "wis"], ["Intimidation", "cha"], ["Investigation", "int"], ["Medicine", "wis"], ["Nature", "int"], ["Perception", "wis"], ["Performance", "cha"], ["Persuasion", "cha"], ["Religion", "int"], ["Sleight of Hand", "dex"], ["Stealth", "dex"], ["Survival", "wis"]];
 const abMod = s => Math.floor((PX.num(s, 10) - 10) / 2);
 const profFor = lvl => 2 + Math.floor((Math.max(1, lvl) - 1) / 4);
+/* the group's own conditions ("Hexed", "Seasick"): cc:<id> {n, ic, d}. Everyone at the table can add one, and
+   it then sits next to the usual ones in every list. */
+const Conds = {
+  own(room = R()){ return PX.items(room, "cc").filter(c => c.n).sort((a, b) => a.n.localeCompare(b.n)); },
+  find(n, room = R()){ return this.own(room).find(c => c.n === n); },
+  names(room = R()){ return [...CONDITIONS, ...this.own(room).map(c => c.n)]; },
+  icon(n){ return COND_ICON[n] || this.find(n)?.ic || "•"; },
+  ICONS: ["✴️", "🔥", "❄️", "☠️", "🩸", "🌀", "🕸️", "🌙", "☀️", "🌊", "🪶", "🛡️", "⏳", "🎭", "🧠", "🐸", "🍺", "🍀", "👁️", "🪄"],
+  // then: called with the name once it's kept, or with nothing after deleting it
+  edit(c, then = () => {}){ const back = n => { closeModal(); then(n); };
+    modal(c ? "Change " + c.n : "Your own condition", b => { let ic = c?.ic || this.ICONS[0]; const n = el("input", {class: "field", placeholder: "Hexed", maxlength: 40, value: c?.n || "", disabled: !!c}), d = el("textarea", {class: "field", rows: 4, placeholder: "What it does, so everyone can look it up"}), row = el("div", {class: "ic-row"}); d.value = c?.d || "";
+      const draw = () => row.replaceChildren(...this.ICONS.map(x => el("button", {class: "btn icon", "aria-pressed": x === ic, "aria-label": "Icon " + x, onclick: () => { ic = x; draw(); }}, x))); draw();
+      b.append(el("label", {class: "lab"}, "Name"), n, el("label", {class: "lab"}, "Icon"), row, el("label", {class: "lab"}, "What it does"), d, el("p", {class: "note"}, "Everyone in this campaign can see it and use it."),
+        el("div", {class: "setrow"}, c ? el("button", {class: "btn danger", onclick: async () => { await PX.del(R(), "cc:" + c.id); back(); }}, "Delete") : el("span"), el("button", {class: "btn primary", onclick: async () => { const name = n.value.trim(); if (!name) return n.focus(); if (!c && this.names().some(x => x.toLowerCase() === name.toLowerCase())) return toast("There's already a condition with that name.");
+          await PX.patch(R(), "cc:" + (c?.id || randHex(6)), {n: name, ic, d: d.value.trim(), ...(c ? {} : {who: PX.uid()})}); back(name); }}, "Save"))); if (!c) n.focus(); }); },
+};
 function condPopup(name){
+  const own = Conds.find(name); if (own) return modal(`${own.ic} ${own.n}`, b => b.append(own.d ? PX.rich(own.d, own.n) : el("p", {class: "note"}, "Nobody has written down what this one does yet."), PX.isDM() || own.who === PX.uid() ? el("div", {class: "setrow end"}, el("button", {class: "btn", onclick: () => Conds.edit(own)}, "Change it")) : ""));
   SRD.load("rules").then(() => { const c = SRD.cond(name); modal((COND_ICON[name] || "") + " " + name, b => b.append(PX.rich(c ? c.d : "No rules text for this one."), srdNote())); }, e => toast(e.message));
 }
 const srdNote = () => el("p", {class: "note srd-note"}, "Rules text: SRD 5.2.1, Wizards of the Coast, CC-BY-4.0.");

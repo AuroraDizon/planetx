@@ -35,8 +35,9 @@ const DM = (() => {
   const hit = (c, n) => { if (!n) return; if (c.pc){ const h = Hero.get(c.pc); if (h) n > 0 ? Hero.hurt(h, n) : Hero.heal(h, -n); return; } upd(c.id, x => ({hp: Math.max(0, Math.min(x.max, x.hp - n))})); };
   // a small box: type 7, press Damage or Heal
   function hpBox(key, on){ const i = el("input", {class: "field", type: "number", min: 0, "data-f": "hp" + key, placeholder: "0", "aria-label": "Amount", onkeydown: e => { if (e.key === "Enter") go(1); }}), go = k => { const n = Math.abs(PX.num(i.value)); i.value = ""; if (n) on(n * k); }; return el("div", {class: "hpbox"}, el("button", {class: "btn dmg", title: "Damage (Enter)", onclick: () => go(1)}, "−"), i, el("button", {class: "btn heal", title: "Heal", onclick: () => go(-1)}, "+")); }
-  function condMenu(name, get, put){ modal("Conditions: " + name, b => { let rounds = 0; const draw = () => { const on = get(); b.replaceChildren(el("div", {class: "setrow start"}, el("label", {}, "Ends by itself after"), el("input", {class: "field", type: "number", min: 0, max: 100, value: rounds, style: "width:74px", oninput: e => rounds = Math.max(0, PX.num(e.target.value))}), el("span", {}, "of its turns (0: stays until you take it off)")), el("div", {class: "cond-grid"}, ...CONDITIONS.map(n => el("button", {class: "btn", "aria-pressed": !!on[n], onclick: async () => { const x = {...get()}; if (x[n]) delete x[n]; else x[n] = rounds ? rounds + 1 : 1; await put(x); draw(); }}, `${COND_ICON[n]} ${n}${on[n] > 1 ? ` (${on[n] - 1})` : ""}`))), el("p", {class: "note"}, "Tip: click a condition anywhere on the DM screen to read its rules.")); }; draw(); }); }
-  const chips = (cond, off) => Object.entries(cond || {}).map(([n, r]) => el("button", {class: "cond", onclick: () => condPopup(n)}, `${COND_ICON[n] || "•"} ${n}${r > 1 ? ` (${r - 1})` : ""}`, el("span", {class: "cx", role: "button", "aria-label": "End " + n, onclick: e => { e.stopPropagation(); const x = {...cond}; delete x[n]; off(x); }}, "×")));
+  function condMenu(name, get, put){ modal("Conditions: " + name, b => { let rounds = 0; const draw = () => { const on = get(); b.replaceChildren(el("div", {class: "setrow start"}, el("label", {}, "Ends by itself after"), el("input", {class: "field", type: "number", min: 0, max: 100, value: rounds, style: "width:74px", oninput: e => rounds = Math.max(0, PX.num(e.target.value))}), el("span", {}, "of its turns (0: stays until you take it off)")), el("div", {class: "cond-grid"}, ...Conds.names().map(n => el("button", {class: "btn", "aria-pressed": !!on[n], onclick: async () => { const x = {...get()}; if (x[n]) delete x[n]; else x[n] = rounds ? rounds + 1 : 1; await put(x); draw(); }}, `${Conds.icon(n)} ${n}${on[n] > 1 ? ` (${on[n] - 1})` : ""}`)),
+      el("button", {class: "btn dashed", onclick: () => Conds.edit(null, async n => { if (n) await put({...get(), [n]: rounds ? rounds + 1 : 1}); condMenu(name, get, put); })}, "+ Your own condition")), el("p", {class: "note"}, "Tip: click a condition anywhere on the DM screen to read its rules.")); }; draw(); }); }
+  const chips = (cond, off) => Object.entries(cond || {}).map(([n, r]) => el("button", {class: "cond", onclick: () => condPopup(n)}, `${Conds.icon(n)} ${n}${r > 1 ? ` (${r - 1})` : ""}`, el("span", {class: "cx", role: "button", "aria-label": "End " + n, onclick: e => { e.stopPropagation(); const x = {...cond}; delete x[n]; off(x); }}, "×")));
 
   /* ---- the heroes */
   function heroes(room){
@@ -80,7 +81,7 @@ const DM = (() => {
     SRD.need("dm", "monsters", "rules", "heroes", "items");
     v.replaceChildren(PX.head("dm", "DM Screen", Manuals.btn("player", 1), Manuals.btn("monster", 1), el("button", {class: "btn small", onclick: () => Handout.compose()}, "📜 Handout"), el("button", {class: "btn small", "aria-pressed": secret(), title: "Rolls from stat blocks and this screen", onclick: () => { localStorage.setItem("sl.dmOpenRolls", secret() ? "1" : "0"); PX.redraw("dm"); }}, secret() ? "🤫 Secret rolls" : "🎲 Open rolls")), el("div", {class: "dm-wrap", "data-scroll": "dm"}, heroes(room), encounter(room), aside(room)));
   }
-  PX.tab({id: "dm", name: "DM Screen", icon: "shield", dm: true, feature: "", prefixes: ["cs", "cl", "dme", "dmn", "dml", "dmm", "dmx", "u"], key: () => [pick, side, note, dq, secret(), ideaLog.length, ideaLog[0], !!SRD.monsters, !!SRD.rules].join("|"), render});
+  PX.tab({id: "dm", name: "DM Screen", icon: "shield", dm: true, feature: "", prefixes: ["cs", "cl", "cc", "dme", "dmn", "dml", "dmm", "dmx", "u"], key: () => [pick, side, note, dq, secret(), ideaLog.length, ideaLog[0], !!SRD.monsters, !!SRD.rules].join("|"), render});
   return {addMonster, secret, next, fight, upd, tell};
 })();
 
@@ -91,13 +92,13 @@ const DMini = {
   changed(room, k, d, local){
     if (room !== R() || POP) return;
     if (k.startsWith("in:") && d && !d.deleted && PX.isDM() && Date.now() / 1000 - (d.ts || 0) < 600){ const f = DM.fight(room), c = f.list.find(x => x.pc === k.slice(3)); if (c && c.init !== d.v) DM.upd(c.id, {init: d.v}); }
-    if (k === "ini:now") this.draw(room);
+    if (k === "ini:now" || k.startsWith("cc:")) this.draw(room);
     if (/^cl:/.test(k) && PX.isDM()){ const f = DM.fight(room); if (f.round && f.list.some(x => x.pc === k.slice(3))) { clearTimeout(this.t); this.t = setTimeout(() => DM.tell(room, DM.fight(room)), 400); } }
   },
   last: "",
   draw(room = R()){
     const d = room && PX.get(room, "ini:now"), bar = $("#iniBar"); if (!bar) return; bar.hidden = !d?.on || !d.list?.length; if (bar.hidden){ this.last = ""; return; }
-    bar.replaceChildren(el("b", {class: "ini-r"}, "Round " + d.round), el("div", {class: "ini-l"}, ...d.list.map(c => el("div", {class: "ini" + (c.id === d.turn ? " now" : "") + (c.hurt === 2 || c.dead ? " out" : c.hurt ? " hurt" : ""), title: c.n + (c.cond?.length ? ": " + c.cond.join(", ") : "")}, c.pic ? PX.pic(c.pic, {alt: ""}, 160) : el("span", {class: "ini-p"}, c.pc ? c.n.charAt(0) : "👾"), el("span", {}, c.n), c.dead ? el("small", {class: "deadtag"}, "💀 Dead") : null, c.cond?.length ? el("small", {}, c.cond.map(x => COND_ICON[x] || "•").join("")) : null))), PX.isDM() ? el("button", {class: "btn small", onclick: () => DM.next()}, "Next turn ›") : null);
+    bar.replaceChildren(el("b", {class: "ini-r"}, "Round " + d.round), el("div", {class: "ini-l"}, ...d.list.map(c => el("div", {class: "ini" + (c.id === d.turn ? " now" : "") + (c.hurt === 2 || c.dead ? " out" : c.hurt ? " hurt" : ""), title: c.n + (c.cond?.length ? ": " + c.cond.join(", ") : "")}, c.pic ? PX.pic(c.pic, {alt: ""}, 160) : el("span", {class: "ini-p"}, c.pc ? c.n.charAt(0) : "👾"), el("span", {}, c.n), c.dead ? el("small", {class: "deadtag"}, "💀 Dead") : null, c.cond?.length ? el("small", {}, c.cond.map(x => Conds.icon(x)).join("")) : null))), PX.isDM() ? el("button", {class: "btn small", onclick: () => DM.next()}, "Next turn ›") : null);
     bar.querySelector(".now")?.scrollIntoView({block: "nearest", inline: "center"});
     const t = d.list.find(c => c.id === d.turn), key = d.round + d.turn; if (t && key !== this.last && this.last && t.pc?.split(".")[0] === PX.uid() && !PX.isDM()){ toast(`It's ${t.n}'s turn. Go!`, 5000); chime(); } this.last = key;
   },

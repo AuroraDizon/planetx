@@ -2,8 +2,8 @@
 /* Planet X: your account on the server, the admin panel, friends and profiles,
    feedback, and the update check. */
 
-const APP_VERSION = "1.1.0";
-const APP_BUILD = "2026-12-24 13:38"; // set by tools/stamp.sh at each build, so two builds of one version can be told apart
+const APP_VERSION = "1.1.1";
+const APP_BUILD = "2026-12-25 03:04"; // set by tools/stamp.sh at each build, so two builds of one version can be told apart
 // the project's community chat, shown in Settings › Help and updates when set (forks: put your own, or "")
 const COMMUNITY_URL = "";
 // append, leaving out anything that's null or false

@@ -37,7 +37,7 @@ const Dice = (() => {
   async function roll(expr, {label = "", adv: a = 0, who = "", secret: sec = null, quiet = false, crit = false} = {}){
     let ex = String(expr).toLowerCase().replace(/\s/g, "").replace(/−/g, "-");
     if (a) ex = ex.replace(/^1?d20/, a > 0 ? "2d20kh1" : "2d20kl1");
-    if (crit) ex = ex.replace(/(\d*)d(\d+)/g, (m, c, s) => (c || 1) * 2 + "d" + s);
+    if (crit) ex = twice(ex);
     const r = compute(ex); if (!r){ toast("Try something like d20, 2d6+3 or 4d6kh3.", 5000); return null; }
     if (a) r.expr = String(expr).replace(/\s/g, "").replace(/^1d/, "d") + (a > 0 ? " with advantage" : " with disadvantage");
     if (crit) r.crit = 1;
@@ -50,6 +50,30 @@ const Dice = (() => {
     const save = Sync.put(room, isSecret ? "dml:" + uid : "m:" + uid, isSecret ? {...m.roll, ts: m.ts, author: Me.name} : m).catch(e => toast(e.message));
     if (!quiet) await show({...m.roll, by: Me.name, mine: true, secret: isSecret}, uid);
     await save; if (open) drawTray(); return m.roll;
+  }
+
+  // twice the dice, the same bonus: what a critical hit rolls
+  const twice = x => String(x).replace(/(\d*)d(\d+)/g, (m, c, s) => (c || 1) * 2 + "d" + s);
+  // attacks that just rolled a natural 20, by whose they are and their name; forgotten after ten minutes
+  const crits = new Map(), critKey = (who, name) => who + "|" + name;
+  const setCrit = (who, name, on) => on ? crits.set(critKey(who, name), Date.now()) : crits.delete(critKey(who, name)), isCrit = (who, name) => Date.now() - (crits.get(critKey(who, name)) || 0) < 600000;
+
+  /* ---- a coin: heads is the twenty-sided die, tails the ringed planet */
+  async function flip({quiet = false} = {}){
+    const heads = randInt(2) === 1, isSecret = secret && PX.isDM(), uid = randHex(12), room = R(), total = heads ? "Heads" : "Tails";
+    const m = {uid, author: Me.name, kind: "roll", text: `🪙 flipped a coin: ${total}`, attachments: [], ts: Date.now() / 1000, roll: {expr: "a coin", label: "Coin flip", who: "", total, breakdown: "", nat: "", dice: [[2, heads ? 1 : 2, 0]], coin: 1, skin: skin()}};
+    history.unshift({...m.roll, secret: isSecret, at: Date.now()}); history.length = Math.min(history.length, 40); hidden.add(uid); try { localStorage.setItem("sl.lastRoll", uid); } catch {} S.stick = true;
+    const save = Sync.put(room, isSecret ? "dml:" + uid : "m:" + uid, isSecret ? {...m.roll, ts: m.ts, author: Me.name} : m).catch(e => toast(e.message));
+    await show({...m.roll, by: Me.name, mine: true, secret: isSecret}, uid); await save; if (open) drawTray(); return m.roll;
+  }
+  const COIN = {
+    1: `<polygon points="50,20 76,35 76,65 50,80 24,65 24,35"/><polygon points="50,33 65,59 35,59"/><path d="M50 20V33M76 35L50 33L24 35M76 65L65 59M24 65L35 59M50 80L65 59M50 80L35 59M76 35L65 59M24 35L35 59"/>`,
+    2: `<circle cx="50" cy="50" r="17"/><path d="M35 58C22 65 16 71 18 75C21 81 40 73 57 62C74 51 85 38 82 31C80 26 72 28 62 34M38 42C44 38 52 38 60 40M36 53C44 50 54 51 63 57"/>`};
+  function throwCoin(v){
+    const side = n => { const d = el("div", {class: "coin-face f" + n}); d.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43"/><circle cx="50" cy="50" r="39.5"/>${COIN[n]}</svg>`; return d; };
+    const c = el("div", {id: "coinToss", class: v === 1 ? "heads" : "tails", "aria-hidden": "true"}, el("div", {class: "coin-c"}, ...Array.from({length: 7}, (_, i) => el("div", {class: "coin-rim", style: `transform:translateZ(${i - 3}px)`})), side(1), side(2)));
+    $("#coinToss")?.remove(); document.body.append(c); clack(.5); const t = [880, 1240].map((h, i) => setTimeout(() => clack(i ? .25 : .6), h));
+    return {finished: sleep(1500), clear(){ t.forEach(clearTimeout); c.classList.add("out"); setTimeout(() => c.remove(), 400); }, burst(){}, frames: 60};
   }
 
   /* ---- someone else's roll arrived */
@@ -65,15 +89,16 @@ const Dice = (() => {
     const land = () => { if (uid && hidden.delete(uid)){ const c = S.nodes.get(uid); if (c){ c.key = ""; } renderMessages(); } done(); };
     let thrown = null;
     const dice = []; for (const [s, v, x] of r.dice){ if (s === 100){ dice.push({sides: 10, value: Math.floor(v % 100 / 10), style: "tens", drop: x}, {sides: 10, value: v % 10, style: "ones", drop: x}); } else dice.push({sides: s, value: v, drop: x}); }
-    try {
-      if (S.set.dice3d === false || reduced || many || dice.length > 40) throw 0;
+    if (r.coin && S.set.dice3d !== false && !reduced && !many){ thrown = throwCoin(r.dice[0][1]); await thrown.finished; }
+    else try {
+      if (r.coin || S.set.dice3d === false || reduced || many || dice.length > 40) throw 0;
       const D = await load3d(); if (!dice.every(d => D.canThrow(d.sides))) throw 0;
       await document.fonts.load('700 40px "IM Fell English SC"').catch(() => {});
       thrown = D.throwDice(dice, {skin: r.skin || "crimson", seed: crypto.getRandomValues(new Uint32Array(1))[0], onHit: v => clack(v)});
       if (thrown.frames < 5) throw 0;
       await Promise.race([thrown.finished, sleep(thrown.frames / 60 * 1800 + 1500)]);   // a slow graphics card never holds up the result
     } catch (e){ if (e) console.warn("3D dice", e); thrown = null; }
-    if (r.nat && thrown) thrown.burst(r.nat === "crit" ? "#ffd76a" : "#7a1020");
+    if (r.nat && thrown?.burst) thrown.burst(r.nat === "crit" ? "#ffd76a" : "#7a1020");
     const gone = banner(r); chimeFor(r); land();
     await Promise.race([sleep(queue.length ? 1100 : r.nat ? 4200 : 3300), gone]); thrown?.clear(); $("#diceBanner")?.classList.add("out"); setTimeout(() => { if ($("#diceBanner")?.classList.contains("out")) $("#diceBanner").remove(); }, 450);
     busy = false; if (queue.length) next();
@@ -104,12 +129,13 @@ const Dice = (() => {
   /* ---- the tray: tap dice to gather them, then roll */
   const shapeSVG = s => { const P = {4: "50,8 94,86 6,86", 6: "14,14 86,14 86,86 14,86", 8: "50,4 92,50 50,96 8,50", 10: "50,4 94,46 82,66 50,96 18,66 6,46", 12: "50,4 94,36 78,90 22,90 6,36", 20: "50,3 91,26 91,74 50,97 9,74 9,26", 100: "50,4 94,46 82,66 50,96 18,66 6,46"}[s], I = {20: "50,24 77,70 23,70", 12: "50,22 77,42 67,74 33,74 23,42", 10: "50,18 72,54 50,68 28,54", 100: "50,18 72,54 50,68 28,54", 8: "50,4 80,64 20,64"}[s];
     const v = document.createElementNS("http://www.w3.org/2000/svg", "svg"); v.setAttribute("viewBox", "0 0 100 100"); v.setAttribute("class", "die-svg"); v.innerHTML = `<polygon class="o" points="${P}"/>${I ? `<polygon class="i" points="${I}"/>` : ""}<text x="50" y="${s === 4 ? 70 : 59}" text-anchor="middle">${s === 100 ? "%" : s}</text>`; return v; };
+  const coinSVG = () => { const v = document.createElementNS("http://www.w3.org/2000/svg", "svg"); v.setAttribute("viewBox", "0 0 100 100"); v.setAttribute("class", "die-svg"); v.innerHTML = `<circle class="o" cx="50" cy="50" r="43"/><circle class="i" cx="50" cy="50" r="35"/><text x="50" y="58" text-anchor="middle">Coin</text>`; return v; };
   function expr(){ const c = {}; for (const s of pool) c[s] = (c[s] || 0) + 1; const e = Object.keys(c).map(Number).sort((a, b) => b - a).map(s => c[s] + "d" + s).join("+"); return (e || "") + (mod && e ? (mod > 0 ? "+" + mod : mod) : ""); }
   function drawTray(){
     if (!box) return; box.hidden = !open; btn.classList.toggle("on", open); if (!open) return;
-    const e = expr(), count = s => pool.filter(x => x === s).length, words = el("input", {class: "field", placeholder: "or type: 2d6+3", "aria-label": "Type a roll", onkeydown: ev => { if (ev.key === "Enter" && words.value.trim()){ roll(words.value); words.value = ""; } }});
+    const e = expr(), count = s => pool.filter(x => x === s).length, words = el("input", {class: "field", placeholder: "or type: 2d6+3", "aria-label": "Type a roll", onkeydown: ev => { if (ev.key === "Enter" && words.value.trim()){ if (/^(coin|flip)/i.test(words.value.trim())) flip(); else roll(words.value); words.value = ""; } }});
     box.replaceChildren(el("div", {class: "dt-head"}, el("b", {}, "Dice"), el("button", {class: "btn icon", "aria-label": "Close", onclick: () => { open = false; drawTray(); }}, icon("x"))),
-      el("div", {class: "dt-dice"}, ...TRAY.map(s => el("button", {class: "dt-die", title: `Add a d${s} (right-click to take one away)`, "aria-label": `Add a d${s}`, onclick: () => { if (pool.length < 40) pool.push(s); drawTray(); }, oncontextmenu: ev => { ev.preventDefault(); const i = pool.lastIndexOf(s); if (i >= 0) pool.splice(i, 1); drawTray(); }}, shapeSVG(s), count(s) ? el("i", {}, count(s)) : null))),
+      el("div", {class: "dt-dice"}, ...TRAY.map(s => el("button", {class: "dt-die", title: `Add a d${s} (right-click to take one away)`, "aria-label": `Add a d${s}`, onclick: () => { if (pool.length < 40) pool.push(s); drawTray(); }, oncontextmenu: ev => { ev.preventDefault(); const i = pool.lastIndexOf(s); if (i >= 0) pool.splice(i, 1); drawTray(); }}, shapeSVG(s), count(s) ? el("i", {}, count(s)) : null)), el("button", {class: "dt-die dt-coin", title: "Flip a coin", "aria-label": "Flip a coin", onclick: () => { flip(); if (innerWidth < 700){ open = false; drawTray(); } }}, coinSVG())),
       el("div", {class: "dt-row"}, el("button", {class: "btn icon", "aria-label": "One less", onclick: () => { mod--; drawTray(); }}, "−"), el("span", {class: "dt-mod"}, PX.sign(mod)), el("button", {class: "btn icon", "aria-label": "One more", onclick: () => { mod++; drawTray(); }}, "+"),
         el("div", {class: "seg"}, ...[[-1, "Disadv."], [0, "Normal"], [1, "Adv."]].map(([v, l]) => el("button", {"aria-pressed": adv === v, onclick: () => { adv = v; drawTray(); }}, l)))),
       PX.isDM() ? el("label", {class: "dt-secret"}, el("input", {type: "checkbox", class: "switch", checked: secret, onchange: ev => { secret = ev.target.checked; localStorage.setItem("sl.diceSecret", secret ? "1" : "0"); }}), "🤫 Secret: only Dungeon Masters see my rolls") : null,
@@ -130,5 +156,5 @@ const Dice = (() => {
     btn = el("button", {id: "diceBtn", title: "Dice", "aria-label": "Dice", onclick: () => { open = !open; drawTray(); }}, shapeSVG(20)); box = el("div", {id: "diceTray", class: "glass", hidden: true, "aria-label": "Dice"});
     document.body.append(btn, box); setTimeout(() => { if (S.set.dice3d !== false && !reduced) load3d().catch(() => {}); }, 4000);
   }
-  return {roll, compute, arrived, init, looks, isHidden: uid => hidden.has(uid), openTray(){ open = true; drawTray(); }, secretOn: () => secret && PX.isDM(), shapeSVG};
+  return {roll, flip, twice, setCrit, isCrit, compute, arrived, init, looks, isHidden: uid => hidden.has(uid), openTray(){ open = true; drawTray(); }, secretOn: () => secret && PX.isDM(), shapeSVG};
 })();

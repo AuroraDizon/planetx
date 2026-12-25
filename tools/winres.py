@@ -3,7 +3,7 @@
 PlanetXServer.exe (shown on the file, the taskbar and in Task Manager). Go picks the .syso up by
 itself when building for Windows. Run from the repository's top folder:
 
-    python3 tools/winres.py planetx.ico 1.1.0
+    python3 tools/winres.py planetx.ico 1.1.1
 """
 import struct, sys
 

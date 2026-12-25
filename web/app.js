@@ -1055,6 +1055,7 @@ async function send(){
   if (!text.trim() && !S.pending.length) return;
   if (/^\/r(oll)?\b/i.test(text.trim()) && !S.pending.length){
     const x = text.trim().replace(/^\/r(oll)?/i, "").trim() || "d20", m = x.match(/^(.*?)(?:\s+(adv|dis)\w*)?$/i);
+    if (/^(coin|flip)/i.test(x)){ input.value = ""; autosize(); S.lastType = 0; Dice.flip(); return; }
     if (!Dice.compute(m[1])) return toast("Try /roll d20, /roll 2d6+3, /roll d20+5 adv, or /roll 4d6kh3.", 5000);
     input.value = ""; autosize(); S.lastType = 0; Dice.roll(m[1], {adv: !m[2] ? 0 : /adv/i.test(m[2]) ? 1 : -1}); return;
   }

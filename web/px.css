@@ -213,6 +213,22 @@ button.orn:hover::after{background:linear-gradient(180deg,#3a1820,#1c0d12)}
 /* ---------------------------------------------------------------- dice */
 #diceCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:150}
 #diceBtn{position:fixed;left:22px;bottom:96px;z-index:44;width:62px;height:62px;border-radius:50%;border:2px solid #ff8a8f;background:radial-gradient(circle at 35% 28%,#ee3b46,#a01420 62%,#6c0b14);box-shadow:0 6px 24px rgba(0,0,0,.6),0 0 0 4px rgba(200,40,50,.18);padding:0;display:grid;place-items:center}
+.ic-row{display:flex;flex-wrap:wrap;gap:4px}.ic-row .btn{font-size:18px}.btn.dashed{border-style:dashed}
+.rollb.dm.hot{border-color:#ffd76a;background:#4a3208;color:#ffe9a8;box-shadow:0 0 14px rgba(255,215,106,.45)}.rollb.dm.hot small{color:#ffd76a}.statblock .rollb.dm.hot{background:#8a5a00;border-color:#ffd76a;color:#fff}
+/* the line between the chat and the tabs */
+.layout{position:relative}#sizeGrip{position:absolute;top:0;bottom:0;width:12px;cursor:col-resize;touch-action:none;z-index:5;border-radius:6px}#sizeGrip[hidden]{display:none}
+#sizeGrip::after{content:"";position:absolute;left:4px;top:50%;width:4px;height:54px;margin-top:-27px;border-radius:4px;background:rgba(255,255,255,.22);transition:background .15s,height .15s,margin .15s}#sizeGrip:hover::after,#sizeGrip:focus-visible::after,.sizing #sizeGrip::after{background:var(--accent);height:110px;margin-top:-55px}#sizeGrip:focus{outline:none}
+body.sizing{cursor:col-resize;user-select:none}body.sizing iframe{pointer-events:none}
+/* the coin: silver metal that turns over in the air */
+.dt-coin .o{fill:#8d929c!important;stroke:#eef1f6}.dt-coin .i{stroke:#eef1f6}.dt-coin text{font-size:22px}
+#coinToss{position:fixed;left:50%;top:42%;width:190px;height:190px;margin:-95px 0 0 -95px;z-index:150;perspective:900px;pointer-events:none;transition:opacity .35s}#coinToss.out{opacity:0}
+.coin-c{position:absolute;inset:0;transform-style:preserve-3d;animation:cointoss 1.45s cubic-bezier(.3,.1,.35,1) forwards}#coinToss.heads .coin-c{--end:2160deg}#coinToss.tails .coin-c{--end:2340deg}
+.coin-face,.coin-rim{position:absolute;inset:0;border-radius:50%}.coin-face{backface-visibility:hidden;background:conic-gradient(from 25deg,#f7f9fc,#9aa1ac 9%,#dfe4ea 17%,#7f8691 27%,#f1f4f8 38%,#a3aab4 48%,#e8ecf1 57%,#767d88 68%,#e2e6ec 78%,#949ba6 88%,#f7f9fc);box-shadow:inset 0 0 0 5px #c9cfd8,inset 0 0 0 7px #6d747f,inset 0 3px 16px rgba(0,0,0,.35)}
+.coin-face.f1{transform:translateZ(4px)}.coin-face.f2{transform:rotateX(180deg) translateZ(4px)}.coin-rim{background:#7c838e;box-shadow:inset 0 0 0 2px #b9c0ca}
+.coin-face svg{width:100%;height:100%;fill:none;stroke:#3d434d;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 1.4px 0 rgba(255,255,255,.85))}.coin-face svg circle:nth-child(-n+2){stroke-width:.8;opacity:.7}
+@keyframes cointoss{0%{transform:translateY(46vh) scale(.6) rotateX(0)}48%{transform:translateY(-24vh) scale(1.25) rotateX(calc(var(--end)*.62))}84%{transform:translateY(3vh) scale(1) rotateX(var(--end));animation-timing-function:ease-out}91%{transform:translateY(-1.2vh) rotateX(calc(var(--end) + 9deg))}100%{transform:none;transform:rotateX(var(--end))}}
+/* the dice button hangs over the left end of the line that says who is writing */
+#typing{padding-left:94px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #diceBtn:hover{transform:rotate(-14deg) scale(1.06)}#diceBtn,#diceBtn .die-svg{transition:transform .2s}#diceBtn .die-svg{width:44px;height:44px}
 .die-svg .o{fill:rgba(20,6,10,.45);stroke:#fff;stroke-width:4;stroke-linejoin:round}.die-svg .i{fill:none;stroke:#fff;stroke-width:2;opacity:.65}.die-svg text{font:700 25px var(--f-serif);fill:#fff}
 #diceTray{position:fixed;left:22px;bottom:170px;z-index:44;width:min(330px,calc(100vw - 36px));max-height:calc(100vh - 200px);overflow:auto;border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:9px;background:rgba(18,9,13,.94);border:1px solid var(--px-red)}
@@ -276,3 +292,5 @@ body:has(#chatPeek:not([hidden])) #diceBtn{left:124px;bottom:16px;width:52px;hei
 .sh-body.m1{overflow:auto;display:flex;padding-bottom:90px}.m1>.sh-right{flex:none}.m1 .sh-pane{overflow:visible;flex:none;padding:8px 8px 20px}.m1 .sh-tabs{position:sticky;top:-8px;z-index:3;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;background:#140b10}.m1 .sh-tabs button{flex:none}
 #sheetsView:has(>.sh-body.m1){padding-bottom:0}
 body:has(#fmView) :is(#diceBtn,#diceTray,#chatPeek){display:none!important}
+/* on a phone the dice button would sit on top of an open box */
+@media (max-width:899px){body:has(#overlay .modal) #diceBtn{display:none}}

@@ -23,12 +23,33 @@ const Layout = (() => {
     $("#focusBtn").classList.toggle("on", focus);
     $("#focusBtn").title = focus ? "Show the chat again" : "Focus: hide the chat";
     $("#splitBtn").classList.toggle("on", !!split);
+    size(share());
     // a view that's open in the split isn't offered as a tab too
     for (const v of ["board", "watch", "read"]){
       const t = $(`#sideTabs [data-side=${v}]`); if (!t) continue;
       if (split === v && wide()){ if (!t.hidden){ t.hidden = true; t.dataset.splitHid = "1"; } }
       else if (t.dataset.splitHid){ delete t.dataset.splitHid; t.hidden = false; }
     }
+  }
+  /* ---- the line between the two halves: drag it, or use the arrow keys; double-click puts it back */
+  let grip = null; const KEY = () => split ? "sl.splitW" : "sl.chatW";
+  const share = () => { const v = parseFloat(localStorage.getItem(KEY())); return v >= .15 && v <= .85 ? v : 0; };
+  function size(v){ // v: how much of the width the left half gets, 0 for the usual
+    const l = L(), W = l.clientWidth, on = wide() && !POP && !l.classList.contains("solo") && (split || !focus); if (grip) grip.hidden = !on;
+    if (!on || !v || W < 100){ l.style.gridTemplateColumns = ""; } else { const min = Math.min(300, W * .3); l.style.gridTemplateColumns = `${Math.round(Math.max(min, Math.min(W - min - 14, W * v)))}px minmax(0,1fr)`; }
+    place();
+  }
+  function place(){ if (!grip || grip.hidden) return; const a = [...L().children].find(x => x !== grip && x.offsetParent !== null && x.classList.contains("panel")), r = a?.getBoundingClientRect(), o = L().getBoundingClientRect(); if (r) grip.style.left = r.right - o.left + 1 + "px"; }
+  function makeGrip(){
+    grip = el("div", {id: "sizeGrip", role: "separator", tabindex: 0, "aria-orientation": "vertical", "aria-label": "Make the left side wider or narrower", title: "Drag to change the size · double-click for the usual size"}); L().append(grip);
+    const keep = v => { v = Math.max(.15, Math.min(.85, v)); localStorage.setItem(KEY(), v.toFixed(4)); size(v); }; let down = false;
+    const now = () => { const o = L().getBoundingClientRect(); return (parseFloat(grip.style.left) || 0) / o.width; };
+    grip.addEventListener("pointerdown", e => { down = true; grip.setPointerCapture(e.pointerId); document.body.classList.add("sizing"); e.preventDefault(); grip.focus({preventScroll: true}); });
+    grip.addEventListener("pointermove", e => { if (down){ const o = L().getBoundingClientRect(); keep((e.clientX - o.left - 7) / o.width); } });
+    for (const n of ["pointerup", "pointercancel"]) grip.addEventListener(n, () => { down = false; document.body.classList.remove("sizing"); dispatchEvent(new Event("resize")); });
+    grip.addEventListener("dblclick", () => { localStorage.removeItem(KEY()); size(0); dispatchEvent(new Event("resize")); });
+    grip.addEventListener("keydown", e => { const d = {ArrowLeft: -.02, ArrowRight: .02}[e.key]; if (d){ e.preventDefault(); keep(now() + d); } if (e.key === "Home"){ localStorage.removeItem(KEY()); size(0); } });
+    new ResizeObserver(() => size(share())).observe(L());
   }
   function setFocus(on){ focus = on; peek = false; if (!on) unread = 0; localStorage.setItem("sl.focus", on ? "1" : "0"); apply(); }
   function openPeek(){ peek = true; unread = 0; apply(); setTimeout(() => $("#input").focus(), 30); }
@@ -67,7 +88,7 @@ const Layout = (() => {
   addEventListener("resize", () => apply());
   return {
     init(){
-      $("#focusBtn").onclick = () => setFocus(!focus);
+      makeGrip(); $("#focusBtn").onclick = () => setFocus(!focus);
       $("#splitBtn").onclick = chooser;
       $("#chatPeek").onclick = openPeek;
       $("#chatClose").onclick = closePeek;

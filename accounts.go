@@ -38,10 +38,10 @@ import (
 // or "open" (Planet X: the server gives out room access, reachable from the internet).
 var edition = "locked"
 
-const appVersion = "1.1.0"
+const appVersion = "1.1.1"
 
 // appBuild: when this server was built (tools/stamp.sh), shown in Settings next to the version
-const appBuild = "2026-12-24 13:38"
+const appBuild = "2026-12-25 03:04"
 
 var allFeatures = []string{"forum", "notebook", "journal", "watch", "read", "music", "board", "files",
 	"story", "sheets", "abilities", "maps", "monsters", "gallery", "party", "dice",
