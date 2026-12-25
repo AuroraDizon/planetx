@@ -3,7 +3,7 @@
 # Planet X
 
 **A game table for Dungeons & Dragons that lives on your own computer.** Character sheets, 3D dice, a
-map maker, a whiteboard with playing pieces, monsters, the story so far, music and video calls, for
+map maker, a battle map with tokens and fog of war, monsters, the story so far, music and video calls, for
 a Dungeon Master and players who live far apart.
 
 One person hosts the game on a Windows or Linux PC. Everyone else opens a link, or uses the Windows, Linux
@@ -54,6 +54,7 @@ never see it.
 - A step-by-step character creator, and a list on the sheet of what isn't chosen yet
 - Feats that ask for their choices and change the sheet, buffs and debuffs, and resistances, immunities and weaknesses
 - An Armory for weapons and items you make up, and sheets in your own colours with boxes of your own
+- Companions, from a wolf to a hired sword, with their own sheet, token and turn
 - Your own ability scores: standard set, point buy, rolled or typed in. Nothing is filled in for you
 - Bring in a character from D&D Beyond's own PDF export
 - Ability cards that can roll dice, change your form and start a song from the server or Spotify
@@ -62,10 +63,14 @@ never see it.
 - Encounters with turn order, hit points and conditions that count down
 - Over 300 monsters to search, and a form for making your own
 - A map maker with coastlines, rivers, roads, walls, stamps and fog that you clear as the party explores
+- Fog of war on the battle map. What's under it is never sent to the players' devices
+- Click a token for its hit points, defenses and stat block, which players don't get to see
+- Let a player control a creature, and take it back again
 - Handouts, hidden pieces, secret rolls and private notes
 
 **For the whole table**
-- Whiteboards with a grid, a ruler and playing pieces
+- Whiteboards with a grid, a ruler and tokens that use the heroes' portraits. The one whose turn it is glows
+- Spell areas on the map: spheres, cones, lines and cubes, and who they reach
 - Chat, video calls, and music that everyone hears together
 - Quests, shared treasure, the next session, a gallery, and a library for your own PDFs
 - Tabs that pop out into their own window, for a second screen
@@ -142,7 +147,7 @@ android/build.sh                                                # Android (the s
 - `web/` is the app's screens, built into the program.
 - `web-src/dice3d.js` is the 3D dice; `tools/build-dice.sh` bundles it with three.js and cannon-es.
 - `tools/srd.py` makes `web/srd/` from the SRD 5.2.1 data.
-- `tools/winres.py planetx.ico 1.2.0` remakes the Windows icon and version details.
+- `tools/winres.py planetx.ico 1.3.0` remakes the Windows icon and version details.
 - Leave Windows builds unstripped: stripped Go programs set off antivirus programs more often.
 
 ### Releases and one-click updates

@@ -137,7 +137,9 @@ const Fx = {
   defenses(c, list = this.gather(c)){ const out = {res: [], imm: [], vul: [], ward: []}, add = (k, n, src, own) => { n = String(n || "").trim(); if (n && !out[k].some(x => x.n.toLowerCase() === n.toLowerCase())) out[k].push({n, src, own}); };
     for (const d of c.dfs || []) if (out[d.k]) add(d.k, d.n, d.note || "", d); for (const f of list) if (this.defs(f.t)) add(f.t === "cimm" ? "imm" : f.t, f.d, f.src); return out; },
   /* harm of one kind, after what they resist: [how much, why] */
-  soak(c, n, type){ if (!type) return [n, ""]; const d = this.defenses(c), has = k => d[k].some(x => new RegExp(`\\b(${type}|all damage|everything)\\b`, "i").test(x.n)); if (has("imm")) return [0, "immune"]; let v = n; const r = has("res"), w = has("vul"); if (r) v = Math.floor(v / 2); if (w) v *= 2; return [v, r && w ? "" : r ? "resisted" : w ? "weak to it" : ""]; },
+  soak(c, n, type){ const d = this.defenses(c); return this.soaked(n, type, k => d[k].map(x => x.n)); },
+  // names: gives the list of what they resist (res), are immune (imm) or weak to (vul)
+  soaked(n, type, names){ if (!type) return [n, ""]; const has = k => names(k).some(x => new RegExp(`\\b(${type}|all damage|everything)\\b`, "i").test(x)); if (has("imm")) return [0, "immune"]; let v = n; const r = has("res"), w = has("vul"); if (r) v = Math.floor(v / 2); if (w) v *= 2; return [v, r && w ? "" : r ? "resisted" : w ? "weak to it" : ""]; },
 
   /* ---- buffs people switch on and off */
   PRESETS: [

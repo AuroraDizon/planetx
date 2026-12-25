@@ -285,7 +285,8 @@ const Maps = (() => {
   const isShown = () => doc && PX.get(R(), "ms:now")?.map === doc.id;
   let rt = 0; function reshow(){ if (!PX.isDM() || !isShown()) return; clearTimeout(rt); rt = setTimeout(() => doc && showNow(doc, L).catch(e => toast(e.message)), 1200); }
   /* a picture of a map by its id, for the whiteboard */
-  async function flat(key){ const [p, id] = key.split(":"), {d, l} = doc && doc.id === id ? {d: doc, l: L} : await unpack(R(), p, id); const c = await flatten(d, l, {fog: true, max: 2600}), f = await PX.upload(new File([await blobOf(c)], "map.webp", {type: "image/webp"}), {max: 2600}); return {id: f.id, cell: d.grid === "square" ? Math.round(d.cell * c.width / d.w) : 0}; }
+  // raw: the Dungeon Master gets the map without its fog, as a secret picture, and the fog beside it
+  async function flat(key, raw = false){ const [p, id] = key.split(":"), {d, l} = doc && doc.id === id ? {d: doc, l: L} : await unpack(R(), p, id); const c = await flatten(d, l, {fog: !raw, max: 2600}), f = await PX.upload(new File([await blobOf(c)], "map.webp", {type: "image/webp"}), {max: 2600, secret: raw}); return {id: f.id, fog: raw && d.fogOn ? l.fog : null, cell: d.grid === "square" ? Math.round(d.cell * c.width / d.w) : 0}; }
   async function sendToPlayers(){ try { await showNow(doc, L); toast("The players see this map now, in their Maps tab.", 5000); bar(); } catch (e){ toast(e.message, 5000); } }
 
   /* ---------------------------------------------------------------- the maker's screen */
@@ -304,7 +305,7 @@ const Maps = (() => {
     b.replaceChildren(el("button", {class: "btn small", onclick: close}, "‹ All maps"), el("button", {class: "btn ghost map-name", title: "Rename", onclick: async () => { const n = await askText("Name of the map", doc.name); if (n){ doc.name = n; dirty = true; bar(); } }}, doc.name, dirty ? " •" : ""),
       el("button", {class: "btn icon", title: "Undo (Ctrl+Z)", "aria-label": "Undo", disabled: !undoS.length, onclick: () => swap(undoS, redoS)}, icon("undo")), el("button", {class: "btn icon flip", title: "Redo (Ctrl+Y)", "aria-label": "Redo", disabled: !redoS.length, onclick: () => swap(redoS, undoS)}, icon("undo")), el("button", {class: "btn icon", title: "Fit the whole map", "aria-label": "Fit the whole map", onclick: fit}, "⤢"),
       el("button", {class: "btn small primary", disabled: saving, onclick: () => save()}, saving ? "Saving…" : "Save"), dm ? el("button", {class: "btn small" + (shown ? " on" : ""), title: "Players see this map, with the fog covering what they haven't found", onclick: sendToPlayers}, shown ? "Update players' map" : "Show players") : "",
-      el("button", {class: "btn small", onclick: async () => { try { toast("Putting it on the whiteboard…"); const f = await flat(doc.pre + ":" + doc.id); PX.go("board"); Board.addMap(f.id, f.cell); } catch (e){ toast(e.message, 5000); } }}, "To the whiteboard"),
+      el("button", {class: "btn small", onclick: async () => { try { toast("Putting it on the whiteboard…"); const f = await flat(doc.pre + ":" + doc.id, dm); PX.go("board"); Board.addMap(f.id, f.cell, f.fog); } catch (e){ toast(e.message, 5000); } }}, "To the whiteboard"),
       el("button", {class: "btn small", title: "Save as a picture on this device", onclick: async () => download(safeName(doc.name) + ".png", await blobOf(await flatten(doc, L), "image/png"), "image/png")}, "⤓ Picture"), el("button", {class: "btn small", onclick: settings}, "⚙"), PX.popBtn("maps") || "");
   }
   const slider = (lab, v, min, max, step, fn) => el("label", {class: "map-sl"}, el("span", {}, lab), el("input", {type: "range", min, max, step, value: v, "aria-label": lab, oninput: e => { fn(+e.target.value); paint(); }}));

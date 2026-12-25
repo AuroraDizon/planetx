@@ -31,6 +31,14 @@ const Hero = {
   },
   mine(room = R()){ const last = localStorage.getItem("sl.hero:" + room.id); return this.get(last || "", room) || this.all(room).find(c => c.owner === PX.uid() && !c.npc) || null; },
   canEdit(c){ return PX.isDM() || c.owner === PX.uid(); },
+  // somebody else plays them from now on, or they become private: the id says both, so the records move
+  async move(c, owner, priv = !!c.id.split(".")[1]?.startsWith("x")){
+    const room = R(), id = owner + "." + (priv ? "x" : "") + randHex(6), d = this.raw(c.id), l = {...this.live(c.id)}; delete l.mod; delete l.by; await Sync.put(room, "cs:" + id, d); await Sync.put(room, "cl:" + id, l);
+    for (const a of PX.items(room, "ab")) if (a.hero === c.id && (PX.isDM() || a.id.startsWith(PX.uid() + "."))) await PX.patch(room, "ab:" + a.id, {hero: id});
+    for (const [k, v] of [...room.recs]) if (/^(dm)?w:/.test(k) && v.d?.hero === c.id && !v.d.deleted) await PX.patch(room, k, {hero: id});
+    if (PX.isDM()){ const f = PX.get(room, "dme:now"); if (f?.list?.some(x => x.pc === c.id)) await PX.patch(room, "dme:now", {list: f.list.map(x => x.pc === c.id ? {...x, pc: id} : x)}); }
+    await PX.del(room, "cs:" + c.id); await PX.del(room, "cl:" + c.id); if (PX.isDM()) await DM.tell(room, DM.fight(room)); return id;
+  },
   // a change to the sheet goes to the form that's showing, if it's one of the form's own fields
   save(id, change){
     const fid = this.live(id).form;
@@ -114,7 +122,7 @@ const Hero = {
     const pf = [...new Set([...(cls?.pf || []), ...xs.slice(1).flatMap(x => MULTI_PF[x.d?.i] || []), ...((SRD.heroes?.backgrounds || []).find(b => b.n === c.background)?.pf || []).filter(p => p.startsWith("Tool")), ...order.flatMap(o => Object.values(o.know || {})), ...Fx.picks(c).filter(p => p.kind === "skill" && Array.isArray(p.v)).flatMap(p => p.v.filter(n => !SKILLS.some(s => s[0] === n)).map(n => "Tool: " + n))])], know = {armor: c.know?.armor ?? pf.filter(p => /armor|shield/i.test(p)).join(", "), weapons: c.know?.weapons ?? pf.filter(p => !/armor|shield|^tool:|^skill:|kit$/i.test(p)).join(", "), tools: c.know?.tools ?? pf.filter(p => /^tool:|kit$/i.test(p)).map(p => p.replace(/^Tool: /, "")).join(", ")};
     const uses = [...(c.noAuto ? [] : this.autoUses(xs, m, pb).filter(u => !(c.uses || []).some(z => z.n.toLowerCase() === u.n.toLowerCase()))), ...(c.uses || [])].map(u => ({...u, max: PX.num(u.max, 1), used: Math.min(PX.num(u.max, 1), PX.num(live.uses?.[u.n]))}));
     return {L, pb, ab, m, xs, saves, skills, hpMax, hp, temp: PX.num(live.temp), ac, acWhy, attacks, casts, ca: first?.ca || "", dc: first?.dc || 0, atk: first?.atk || 0, slots, pact: sl.pact, pactOnly: sl.pactOnly, speed: Math.max(0, speed), init: m.dex + PX.num(c.initMisc) + (feat(/^alert$/i) ? pb : 0) + pen + ini.n, fx, why, crit, def: Fx.defenses(c, fx), pp: 10 + sk("Perception"), pi: 10 + sk("Insight"), pv: 10 + sk("Investigation"), exh, cls, spc, know, uses, hds, senses: (spc?.tr || []).map(t => t.n).filter(n => /vision/i.test(n)).join(", "),
-      cantrips: first?.cantrips || 0, prepared: first?.prepared || 0, line: [c.species, xs.map(x => (x.n || "") + (x.s ? ` (${x.s})` : "") + (xs.length > 1 ? " " + x.l : "")).filter(Boolean).join(" / ")].filter(Boolean).join(" ") + ` · level ${total}`};
+      cantrips: first?.cantrips || 0, prepared: first?.prepared || 0, line: [c.species, xs.map(x => (x.n || "") + (x.s ? ` (${x.s})` : "") + (xs.length > 1 ? " " + x.l : "")).filter(Boolean).join(" / ")].filter(Boolean).join(" ") + (c.sb ? "" : ` · level ${total}`), ...(c.sb ? Companions.numbers(c, m, fx, pen) : {})};
   },
   castOf(k, s){ if (s?.free && s.ca) return {n: s.src, ca: s.ca, dc: 8 + k.pb + k.m[s.ca] + Fx.sum(k.fx, ["dc"], k.m).n, atk: k.pb + k.m[s.ca] - 2 * k.exh + Fx.sum(k.fx, ["d20", "attack", "attack:spell"], k.m).n}; return k.casts.find(x => s?.k && x.n === s.k) || k.casts.find(x => x.ca === s?.ca) || k.casts[0] || {ca: "", dc: 0, atk: 0, n: ""}; },
 

@@ -180,7 +180,7 @@ func (h *Hub) cors(w http.ResponseWriter, r *http.Request) bool {
 	if o != "" && (strings.HasPrefix(o, "http://127.0.0.1:") || strings.HasPrefix(o, "http://localhost:") || o == "https://planetx.app") {
 		w.Header().Set("Access-Control-Allow-Origin", o)
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-Room-Token, X-SL-Session, X-Blob-Kind")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 		w.Header().Set("Access-Control-Max-Age", "600")
 		if r.Header.Get("Access-Control-Request-Private-Network") == "true" {
 			w.Header().Set("Access-Control-Allow-Private-Network", "true")
@@ -608,6 +608,14 @@ func (h *Hub) blob(w http.ResponseWriter, r *http.Request, u *User) {
 		w.Header().Set("Content-Type", "application/octet-stream")
 		w.Header().Set("Cache-Control", "no-store")
 		w.Write(data)
+	case "DELETE": // a map picture with old fog painted on it: a new one is made each time the fog changes
+		if !u.is("dm") {
+			fail(w, 403, "Only the Dungeon Master can do that.")
+			return
+		}
+		os.Remove(path)
+		os.Remove(path + ".kind")
+		jsonOut(w, 200, map[string]bool{"ok": true})
 	default:
 		fail(w, 405, "No")
 	}

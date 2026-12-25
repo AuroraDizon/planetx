@@ -69,7 +69,7 @@ server with `--domain`; see section 8. Players on the same Wi-Fi can use the add
 | **Abilities** | Cards with a button that says whatever you write on it, such as "Cast Speed". A card can have a song from the server, a whole folder of songs, or a Spotify link. A card can also change a character into another form. Pressing the button starts it, and a folder or a playlist starts on a random song. Spotify plays short previews until you sign in to it in its little player. |
 | **Armory** | Weapons, armour and other things your group makes up. Choose the dice, bonuses, extra damage, what it changes and a picture, then **Give to…** a character: it shows up under their attacks by itself. The Dungeon Master can keep one secret until it's found. |
 | **Maps** | Paint land, water and roads, place mountains, trees, towns and dungeon walls, and write names. Rivers join where they meet. Walls go straight; hold Shift for exact angles, or choose Freehand. ⚙ changes the map's size, also later. Cover parts and uncover them as the party explores. |
-| **Whiteboard** | Bring in a map or any picture, then put pictures and playing pieces on top and move them. Has a grid, a ruler and covers. Pieces can be hidden until you reveal them. |
+| **Whiteboard** | Bring in a map or any picture, then put pictures and playing pieces on top and move them. Has a grid, a ruler, tokens for heroes and monsters, spell areas and fog of war. [More below](#the-map-tokens-spells-and-fog). |
 | **Monsters** | Over 300 monsters to search. Add one to an encounter, show it to the players, or make your own. The **Monster manual** button opens the PDF you choose. |
 | **Gallery** | Albums for drawings and photos. |
 | **Party** | Who's who, the next session, quests, loot and the party's money. |
@@ -109,6 +109,34 @@ the chat and gives the sheet all the room.
   button in Abilities that changes the character, and changes them back.
 - **Hit points at 0.** Three failed death saves mark the character as dead. Three successes bring them back with 1 hit
   point.
+
+### The map: tokens, spells and fog
+
+All of this is on the **Whiteboard**. Press the map button to put a map underneath, and **#** for a grid.
+
+- **Tokens.** Press ♟. Heroes and companions use the picture from their sheet. The Dungeon Master can also add
+  monsters there, or press **Put them on the map** in the encounter. Players move their own characters and
+  companions; the Dungeon Master moves everything.
+- **Quick info.** Click a token. The Dungeon Master sees its Armor Class, hit points, initiative, conditions,
+  resistances, immunities and weaknesses, and can deal damage or open the stat block from there. Players only see a
+  monster's name and conditions, and whether it's badly hurt.
+- **Whose turn it is.** That token glows. Click a name in the turn order to find its token.
+- **Spell areas.** Press 🔥, choose a sphere, cone, line or cube, or type a spell such as Fireball. Then click the
+  map, and drag to aim a cone or line. Planet X lists who it reaches. The Dungeon Master can press **Deal damage…** to roll
+  saves and damage for all of them.
+- **Fog of war** (Dungeon Master). Press 🌫, then **Cover the whole map**. Clear it with a brush, a box or a free
+  shape as the heroes explore. You see through the fog, players don't. Creatures standing in it are hidden from
+  the players' map and turn order until you clear the fog over them. What's under the fog isn't sent to the players' devices
+  at all, but a map they saw before you covered it is something they've already seen.
+
+### Companions
+
+A wolf, a familiar, a hired sword: press **New companion** in the Character sheets tab and pick a creature, or write
+its numbers yourself. It has hit points, attacks to click, conditions and a token, and its own place in the turn order.
+
+The Dungeon Master chooses who controls it (🎮). That also works in the middle of a fight, for any monster in the
+encounter: press 🎮 next to it and pick a player. Take it back the same way. To make a full character a companion, open
+its **⋯** menu and tick **A companion**.
 
 ### Bring a character from D&D Beyond
 

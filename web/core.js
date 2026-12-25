@@ -537,6 +537,12 @@ const Sync = {
       return this.blobURL(small, "image/webp");
     })());
   },
+  // a picture nobody needs any more: its record, this device's copies and the server's
+  async drop(room, id){
+    if (room.get("f:" + id) && !room.get("f:" + id).deleted) await this.put(room, "f:" + id, {id, deleted: true}); this.forget(room, id);
+    await Net.fetch(this.hubURL(`/hub/blob/${room.id}/${id}`), {method: "DELETE", headers: {"X-Room-Token": room.token}, timeout: 30000}).catch(() => {});
+  },
+  forget(room, id){ for (const x of ["", "@t2600"]) DB.del("blobs", room.id + "/" + id + x).catch(() => {}); },
   async fileBytes(room, id){
     const url = await this.fileURL(room, id);
     return new Uint8Array(await (await fetch(url)).arrayBuffer());

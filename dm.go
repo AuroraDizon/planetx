@@ -30,6 +30,7 @@ var dmWrites = map[string]bool{
 	"qs":  true, // quests
 	"ss":  true, // the next session
 	"bk":  true, // which books the manual buttons open
+	"fg":  true, // where the fog lies on a whiteboard
 }
 
 // personal: records that belong to one person ("cs:<account>.<id>")

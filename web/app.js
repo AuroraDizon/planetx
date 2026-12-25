@@ -459,7 +459,7 @@ async function importInto(room, b){
     n.pages++;
   }
   for (const x of b.board || []) { if (x.id && !room.get(`w:${x.id}`)) await Sync.put(room, `w:${x.id}`, x); }
-  for (const x of b.extra || []) if (/^((dy|df|fo):[0-9a-f]{12}|(st|sc|sh|ga|gh|gc|cs|cl|ab|dm[a-z]*|mv|ms|mp|qs|lo|pc|ss|bk|wb):[\w .-]{1,40}(:[\w .-]{1,40})?)$/.test(x.k) && !room.get(x.k)){ const d = {...x.d}; delete d.mod; delete d.by; await Sync.put(room, x.k, d); n.pages++; }
+  for (const x of b.extra || []) if (/^((dy|df|fo):[0-9a-f]{12}|(st|sc|sh|ga|gh|gc|cs|cl|ab|wp|cc|dm[a-z]*|mv|ms|mp|qs|lo|pc|ss|bk|wb|fg):[\w .-]{1,40}(:[\w .-]{1,40})?)$/.test(x.k) && !room.get(x.k)){ const d = {...x.d}; delete d.mod; delete d.by; await Sync.put(room, x.k, d); n.pages++; }
   return n;
 }
 function htmlText(html){ const d = document.createElement("div"); d.innerHTML = sanitize(html); d.querySelectorAll("p,div,br,li,h1,h2,h3,blockquote").forEach(x => x.append(" ")); return d.textContent; }
@@ -1774,7 +1774,7 @@ async function exportRoom(withFiles, lock, room){
     if (k.startsWith("m:")) out.messages.push({...d, hearts: hearts(r, d)});
     else if (k.startsWith("p:")) out.pages.push({id: k.slice(2), ...d});
     else if (k.startsWith("w:")) out.board.push({id: k.slice(2), ...d});
-    else if (/^(dy|df|fo|st|sc|sh|ga|gh|gc|cs|cl|ab|dm[a-z]*|mv|ms|mp|qs|lo|pc|ss|bk|wb):/.test(k) && !k.startsWith("dmf:")) (out.extra ||= []).push({k, d});
+    else if (/^(dy|df|fo|st|sc|sh|ga|gh|gc|cs|cl|ab|wp|cc|dm[a-z]*|mv|ms|mp|qs|lo|pc|ss|bk|wb|fg):/.test(k) && !/^dm(f|src):/.test(k)) (out.extra ||= []).push({k, d});
     else if (k.startsWith("f:")){ const f = {...d}; if (withFiles){ try { f.data = b64(await Sync.fileBytes(r, d.id)); } catch {} } out.files.push(f); }
   }
   let body = out;
