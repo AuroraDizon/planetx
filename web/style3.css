@@ -1481,3 +1481,4 @@ body.popwin #app{visibility:hidden}
 .r-fullx:active{opacity:1}
 /* a call stays in sight over the side boxes (music, voice, chat peek); the small call sits above the music box */
 body:has(#musicBox:not([hidden])) #callBox.mini{bottom:calc(var(--mb-h,120px) + 30px)}
+#updBtn .lb:empty{display:none}#updBtn.news{width:auto;padding:0 13px;gap:7px;color:var(--white);border-color:var(--a)}#updBtn.busy .i{animation:updspin .8s linear infinite}@keyframes updspin{to{transform:rotate(1turn)}}

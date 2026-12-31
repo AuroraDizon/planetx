@@ -1783,6 +1783,7 @@ async function exportRoom(withFiles, lock, room){
 }
 
 /* ================================================================ settings */
+$("#updBtn").onclick = async e => { const b = e.currentTarget; b.classList.add("busy"); try { await Server.checkUpdate(true); } finally { b.classList.remove("busy"); } };
 $("#settingsBtn").onclick = () => openSettings();
 function openSettings(tab){
   modal("Settings", body => {

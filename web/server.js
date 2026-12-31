@@ -2,8 +2,8 @@
 /* Planet X: your account on the server, the admin panel, friends and profiles,
    feedback, and the update check. */
 
-const APP_VERSION = "1.3.1";
-const APP_BUILD = "2026-12-31 09:19"; // set by tools/stamp.sh at each build, so two builds of one version can be told apart
+const APP_VERSION = "1.3.2";
+const APP_BUILD = "2026-12-31 13:09"; // set by tools/stamp.sh at each build, so two builds of one version can be told apart
 // the project's community chat, shown in Settings › Help and updates when set (forks: put your own, or "")
 const COMMUNITY_URL = "";
 // append, leaving out anything that's null or false
@@ -110,10 +110,12 @@ const Server = {
     return room;
   },
 
+  // the button at the top: it looks for a new version, and says so when there is one
+  drawUpdate(){ const b = $("#updBtn"), j = this.upd, is = !!(j?.latest && newerVersion(j.latest, APP_VERSION)); b.classList.toggle("news", is); b.title = is ? "Planet X " + j.latest + " is out" : "Check for updates"; b.setAttribute("aria-label", b.title); b.querySelector(".lb").textContent = is ? "Update" : ""; },
   /* updates: the server checks GitHub (if its admin set the project's repository) */
   async checkUpdate(loud){
     let j; try { j = await this.api("/hub/update" + (loud ? "?now=1" : "")); } catch (e){ if (loud) toast(e.message); return; }
-    this.upd = j;
+    this.upd = j; this.drawUpdate();
     if (Device.desktop) try { Object.assign(Device.info, await (await fetch("/api/local/info", {credentials: "same-origin"})).json()); } catch {} // hosting may have started since
     const appNewer = j.latest && newerVersion(j.latest, APP_VERSION);
     if (appNewer){
