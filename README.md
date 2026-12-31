@@ -2,15 +2,15 @@
 
 # Planet X
 
-**A game table for Dungeons & Dragons that lives on your own computer.** Character sheets, 3D dice, a
+**A game table for tabletop RPGs that lives on your own computer.** Character sheets, 3D dice, a
 map maker, a battle map with tokens and fog of war, monsters, the story so far, music and video calls, for
-a Dungeon Master and players who live far apart.
+a Game Master and players who live far apart.
 
 One person hosts the game on a Windows or Linux PC. Everyone else opens a link, or uses the Windows, Linux
 or Android app. There's no monthly fee, and the campaign stays on the host's computer.
 
 Planet X is the far-off planet astronomers are still looking for. It's part of the
-[Solless solar system](https://auroradizon.github.io) of apps, next to
+[Nox Requiem solar system](https://nox-requiem.github.io) of apps, next to
 [Sol Light](https://github.com/AuroraDizon/SolLight), the sun it was made from, and
 [Mercury](https://github.com/AuroraDizon/Mercury).
 
@@ -28,10 +28,10 @@ Planet X is the far-off planet astronomers are still looking for. It's part of t
 | ![A broken moon drawn in the map maker](docs/screenshots/maps.jpg) | ![The story, with a cracked moon at the top](docs/screenshots/story.jpg) |
 | **Maps** Continents, islands and dungeons, drawn with a brush | **The story so far** Chapter by chapter, with pictures |
 
-**The DM Screen.** Every hero at a glance, the fight, stat blocks, secret notes and secret rolls. Players
+**The Game Master's screen.** Every hero at a glance, the fight, stat blocks, secret notes and secret rolls. Players
 never see it.
 
-![The Dungeon Master's screen, with the party, the encounter and a stat block](docs/screenshots/dm-screen.jpg)
+![The Game Master's screen, with the party, the encounter and a stat block](docs/screenshots/dm-screen.jpg)
 
 **Dice that tumble across the table.** Everyone sees the same roll land.
 
@@ -56,10 +56,10 @@ never see it.
 - An Armory for weapons and items you make up, and sheets in your own colours with boxes of your own
 - Companions, from a wolf to a hired sword, with their own sheet, token and turn
 - Your own ability scores: standard set, point buy, rolled or typed in. Nothing is filled in for you
-- Bring in a character from D&D Beyond's own PDF export
+- Bring in a character from a supported PDF sheet
 - Ability cards that can roll dice, change your form and start a song from the server or Spotify
 
-**For the Dungeon Master**
+**For the Game Master**
 - Encounters with turn order, hit points and conditions that count down
 - Over 300 monsters to search, and a form for making your own
 - A map maker with coastlines, rivers, roads, walls, stamps and fog that you clear as the party explores
@@ -96,7 +96,7 @@ That's because Planet X isn't signed with a paid certificate, not because someth
 ## Getting started
 
 1. **The host** opens Planet X and presses **Host a game on this computer**. The first account is the
-   Dungeon Master.
+   Game Master.
 2. Press **Start a new campaign**.
 3. Press the shield button at the top to invite players. For players in other homes, Planet X walks you through
    **Tailscale**, a free program that only the host needs.
@@ -114,7 +114,7 @@ whether there's a new version. Tailscale carries the game to players in other ho
 used when somebody plays a link from them. Video calls ask Cloudflare's and
 Google's public servers for the way from one home to another.
 
-What the Dungeon Master hides (notes, hidden monsters, secret rolls, covered parts of maps) is never sent to
+What the Game Master hides (notes, hidden monsters, secret rolls, covered parts of maps) is never sent to
 the players' devices, so it can't be peeked at. Whoever hosts the game can read the campaign. Journals are encrypted, so
 only their owner can read them. There's more in [SECURITY.md](SECURITY.md).
 
@@ -159,14 +159,14 @@ what that key signed. To publish your own version, make a key with `-newkey` and
 and change `defaultUpdateRepo` in `blobs.go`. Never commit `update.key`, `android/key.jks` or `android/key.pass`.
 
 Records whose key starts with `dm` are never sent to players, and the server refuses players' changes to what
-belongs to the Dungeon Master. See `dm.go`.
+belongs to the Game Master. See `dm.go`.
 
 `--edition locked` still exists from Sol Light (end-to-end encrypted rooms, home network and Tailscale
-only), but the Dungeon Master features need the default, `--edition open`.
+only), but the Game Master features need the default, `--edition open`.
 
 ## License
 
-MIT, by Solless. See [LICENSE](LICENSE). Fonts and libraries: `web/fonts/LICENSES.txt`, `web/vendor/LICENSES.txt`.
+MIT, by Nox Requiem. See [LICENSE](LICENSE). Fonts and libraries: `web/fonts/LICENSES.txt`, `web/vendor/LICENSES.txt`.
 
 This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the
 Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative

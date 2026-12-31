@@ -1,10 +1,10 @@
 # Planet X guide
 
-Planet X is a game table for a Dungeon Master and their players: character sheets, dice, maps, a
+Planet X is a game table for a Game Master and their players: character sheets, dice, maps, a
 whiteboard, the story, music and video calls. One computer **hosts** the game. Everyone else joins it
 with a link.
 
-1. [The Dungeon Master: host the game](#1-the-dungeon-master-host-the-game)
+1. [The Game Master: host the game](#1-the-game-master-host-the-game)
 2. [Let players in other homes join](#2-let-players-in-other-homes-join)
 3. [Players: join the game](#3-players-join-the-game)
 4. [A tour of the tabs](#4-a-tour-of-the-tabs)
@@ -14,13 +14,13 @@ with a link.
 8. [Servers without the app](#8-servers-without-the-app)
 9. [If something doesn't work](#9-if-something-doesnt-work)
 
-## 1. The Dungeon Master: host the game
+## 1. The Game Master: host the game
 
 1. Put `PlanetX.exe` somewhere it can stay, such as your Documents folder, and double-click it. If
    Windows says "Windows protected your PC", press **More info**, then **Run anyway**. (It says this
    about programs that aren't signed by a company.)
 2. Press **Host a game on this computer**. If Windows asks about the firewall, allow **Private networks**.
-3. Make your account. The first account is the Dungeon Master.
+3. Make your account. The first account is the Game Master.
 4. Press **Start a new campaign** and give it a name.
 
 The game is open while this computer is on and Planet X is running, also when its window is closed.
@@ -63,17 +63,17 @@ server with `--domain`; see section 8. Players on the same Wi-Fi can use the add
 
 | Tab | What it does |
 |---|---|
-| **DM Screen** | Only the Dungeon Master has it. Every character at once with hit points, armour class and conditions, the encounter with its monsters, turn order, secret rolls, private notes and handouts. |
-| **Story** | What happened, chapter by chapter, with pictures. The Dungeon Master writes; players read, like and comment. A draft stays hidden until it's shared. |
+| **DM Screen** | Only the Game Master has it. Every character at once with hit points, armour class and conditions, the encounter with its monsters, turn order, secret rolls, private notes and handouts. |
+| **Story** | What happened, chapter by chapter, with pictures. The Game Master writes; players read, like and comment. A draft stays hidden until it's shared. |
 | **Sheets** | Character sheets with the 2024 rules. Tap a number to roll it. More below. |
 | **Abilities** | Cards with a button that says whatever you write on it, such as "Cast Speed". A card can have a song from the server, a whole folder of songs, or a Spotify link. A card can also change a character into another form. Pressing the button starts it, and a folder or a playlist starts on a random song. Spotify plays short previews until you sign in to it in its little player. |
-| **Armory** | Weapons, armour and other things your group makes up. Choose the dice, bonuses, extra damage, what it changes and a picture, then **Give to…** a character: it shows up under their attacks by itself. The Dungeon Master can keep one secret until it's found. |
+| **Armory** | Weapons, armour and other things your group makes up. Choose the dice, bonuses, extra damage, what it changes and a picture, then **Give to…** a character: it shows up under their attacks by itself. The Game Master can keep one secret until it's found. |
 | **Maps** | Paint land, water and roads, place mountains, trees, towns and dungeon walls, and write names. Rivers join where they meet. Walls go straight; hold Shift for exact angles, or choose Freehand. ⚙ changes the map's size, also later. Cover parts and uncover them as the party explores. |
 | **Whiteboard** | Bring in a map or any picture, then put pictures and playing pieces on top and move them. Has a grid, a ruler, tokens for heroes and monsters, spell areas and fog of war. [More below](#the-map-tokens-spells-and-fog). |
 | **Monsters** | Over 300 monsters to search. Add one to an encounter, show it to the players, or make your own. The **Monster manual** button opens the PDF you choose. |
 | **Gallery** | Albums for drawings and photos. |
 | **Party** | Who's who, the next session, quests, loot and the party's money. |
-| **Library** | PDFs and ebooks. The **Player manual** button is here. The Dungeon Master can sort everything into folders and menus. |
+| **Library** | PDFs and ebooks. The **Player manual** button is here. The Game Master can sort everything into folders and menus. |
 | **Notebook**, **Journal** | Shared notes, and a private journal that only you can read. |
 
 ### Character sheets
@@ -114,17 +114,17 @@ the chat and gives the sheet all the room.
 
 All of this is on the **Whiteboard**. Press the map button to put a map underneath, and **#** for a grid.
 
-- **Tokens.** Press ♟. Heroes and companions use the picture from their sheet. The Dungeon Master can also add
+- **Tokens.** Press ♟. Heroes and companions use the picture from their sheet. The Game Master can also add
   monsters there, or press **Put them on the map** in the encounter. Players move their own characters and
-  companions; the Dungeon Master moves everything.
-- **Quick info.** Click a token. The Dungeon Master sees its Armor Class, hit points, initiative, conditions,
+  companions; the Game Master moves everything.
+- **Quick info.** Click a token. The Game Master sees its Armor Class, hit points, initiative, conditions,
   resistances, immunities and weaknesses, and can deal damage or open the stat block from there. Players only see a
   monster's name and conditions, and whether it's badly hurt.
 - **Whose turn it is.** That token glows. Click a name in the turn order to find its token.
 - **Spell areas.** Press 🔥, choose a sphere, cone, line or cube, or type a spell such as Fireball. Then click the
-  map, and drag to aim a cone or line. Planet X lists who it reaches. The Dungeon Master can press **Deal damage…** to roll
+  map, and drag to aim a cone or line. Planet X lists who it reaches. The Game Master can press **Deal damage…** to roll
   saves and damage for all of them.
-- **Fog of war** (Dungeon Master). Press 🌫, then **Cover the whole map**. Clear it with a brush, a box or a free
+- **Fog of war** (Game Master). Press 🌫, then **Cover the whole map**. Clear it with a brush, a box or a free
   shape as the heroes explore. You see through the fog, players don't. Creatures standing in it are hidden from
   the players' map and turn order until you clear the fog over them. What's under the fog isn't sent to the players' devices
   at all, but a map they saw before you covered it is something they've already seen.
@@ -134,7 +134,7 @@ All of this is on the **Whiteboard**. Press the map button to put a map undernea
 A wolf, a familiar, a hired sword: press **New companion** in the Character sheets tab and pick a creature, or write
 its numbers yourself. It has hit points, attacks to click, conditions and a token, and its own place in the turn order.
 
-The Dungeon Master chooses who controls it (🎮). That also works in the middle of a fight, for any monster in the
+The Game Master chooses who controls it (🎮). That also works in the middle of a fight, for any monster in the
 encounter: press 🎮 next to it and pick a player. Take it back the same way. To make a full character a companion, open
 its **⋯** menu and tick **A companion**.
 
@@ -149,7 +149,7 @@ showing (Ctrl+P, Save as PDF) and choose both files. The file is read on your ow
 your D&D Beyond password. To bring in changes later, press ⋯ on the sheet and choose the new PDF.
 
 **Dice.** Press the red die, pick your dice and roll. You can also type `/r 2d6+3` in the chat. The
-Dungeon Master can roll in secret. Colours and sounds are in Settings, under Dice. The Coin button flips a coin.
+Game Master can roll in secret. Colours and sounds are in Settings, under Dice. The Coin button flips a coin.
 After a natural 20 to hit, the damage button beside it turns gold and rolls twice the dice by itself.
 
 **Conditions of your own.** Press *+ Condition* on a sheet or the DM Screen, then *Your own condition*. Give it
@@ -161,7 +161,7 @@ usual size.
 **Pop out.** The ⧉ button beside the tabs opens the tab in a window of its own, for a second screen.
 Phones don't have this.
 
-**Music.** The ♪ button. While "For the whole table" is on, everyone hears what the Dungeon Master
+**Music.** The ♪ button. While "For the whole table" is on, everyone hears what the Game Master
 plays; each player can turn it down or mute it for themselves.
 
 **Video call.** The camera button. Everyone in the campaign can join.
@@ -178,7 +178,7 @@ Put your own rulebook PDFs in Rulebooks, then press **Monster manual** or **Play
 pick which one it opens. Only share books that you're allowed to share. Planet X itself comes with the
 free rules only (see the end of this page).
 
-**Keeping it tidy.** In the Library, the Dungeon Master has two buttons. **Organize files** shows two folders side by
+**Keeping it tidy.** In the Library, the Game Master has two buttons. **Organize files** shows two folders side by
 side: make folders, then move, rename, upload or delete. A manual button, a song or a menu keeps working after its file
 is moved there. **Organize menus** makes a first page of your own, such as "Core rules" and "Adventures", and leaves the
 files where they are.
@@ -266,7 +266,7 @@ add `--domain games.example.com` to the start line. HTTPS is set up by itself.
   computer. Open the game that's running, or start a separate one. For hosting from the app you don't need
   the server program: close its black window, or remove it from startup with
   `Unregister-ScheduledTask -TaskName 'Planet X Server'`.
-- **Something else.** Settings, Help and updates, **Report a problem or suggest something** sends it to the Dungeon Master
+- **Something else.** Settings, Help and updates, **Report a problem or suggest something** sends it to the Game Master
   with the technical details.
 
 ---
