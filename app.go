@@ -69,7 +69,8 @@ type DeskCfg struct {
 	Startup      bool   `json:"startWithWindows"`
 	Games        bool   `json:"shareGames"`
 	Media        bool   `json:"shareMedia"`
-	Host         bool   `json:"host"` // run the server in this app (host.go)
+	Host         bool   `json:"host"`           // run the server in this app (host.go)
+	HostOn       bool   `json:"hostWhenClosed"` // and keep it running when the window is closed
 	HostPort     int    `json:"hostPort,omitempty"`
 	HostTurnPort int    `json:"hostTurnPort,omitempty"`
 }
@@ -180,7 +181,7 @@ func (d *Desk) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case p == "/api/local/info":
 		d.mu.Lock()
 		out := map[string]any{"desktop": true, "keepRunning": d.cfg.KeepRunning, "startup": d.cfg.Startup,
-			"host": hosting, "games": d.cfg.Games, "media": d.cfg.Media, "dataDir": d.dir, "protected": strings.HasPrefix(d.cfg.DeviceKey, "dpapi:") || dpapiAvailable(),
+			"host": hosting, "hostOn": d.cfg.HostOn, "games": d.cfg.Games, "media": d.cfg.Media, "dataDir": d.dir, "protected": strings.HasPrefix(d.cfg.DeviceKey, "dpapi:") || dpapiAvailable(),
 			"activitySupported": activitySupported(), "updated": d.updated, "updateFailed": d.updFailed, "updateAsset": updateAsset()}
 		if hosting {
 			out["hostAddress"] = hostURL(d.cfg.HostPort)
@@ -196,12 +197,15 @@ func (d *Desk) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		jsonOut(w, 200, map[string]string{"key": base64.StdEncoding.EncodeToString(k)})
 	case p == "/api/local/settings" && r.Method == "POST":
 		var b struct {
-			KeepRunning, Startup, Games, Media *bool
+			KeepRunning, Startup, Games, Media, HostOn *bool
 		}
 		json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&b)
 		d.mu.Lock()
 		if b.KeepRunning != nil {
 			d.cfg.KeepRunning = *b.KeepRunning
+		}
+		if b.HostOn != nil {
+			d.cfg.HostOn = *b.HostOn
 		}
 		if b.Startup != nil {
 			if err := setStartup(*b.Startup, d.exe); err != nil {
@@ -324,6 +328,10 @@ func (d *Desk) refreshIconsOnce() {
 	os.WriteFile(mark, []byte(iconVersion), 0o600)
 }
 
+// stays says whether Planet X goes on without a window: only when that was chosen in Settings, by starting with
+// Windows or by keeping a hosted game open. The caller holds the lock.
+func (d *Desk) stays() bool { return d.cfg.KeepRunning || hosting && d.cfg.HostOn }
+
 func (d *Desk) showWindow() {
 	allowClipboard(filepath.Join(d.dir, "window"), d.cfg.UIPort)
 	cmd, err := openWindow(d.windowURL(), filepath.Join(d.dir, "window"))
@@ -341,7 +349,7 @@ func (d *Desk) showWindow() {
 			return
 		}
 		d.mu.Lock()
-		keep := d.cfg.KeepRunning || hosting // a hosted game stays open
+		keep := d.stays()
 		d.mu.Unlock()
 		if !keep {
 			d.quit()
@@ -356,7 +364,7 @@ func (d *Desk) showRunning(noWindow bool) {
 	}
 }
 
-// takeOver: Planet X keeps running after its window is closed, so somebody who opens a newer one
+// takeOver: Planet X can keep running after its window is closed, so somebody who opens a newer one
 // would only get the old one's window. When this program is newer, it asks the running one to close
 // and says true once it has.
 func (d *Desk) takeOver() bool {
@@ -535,6 +543,7 @@ func main() {
 	if raw, err := os.ReadFile(d.cfgPath()); err == nil {
 		json.Unmarshal(raw, &d.cfg)
 	}
+	d.cfg.KeepRunning = d.cfg.Startup // up to 1.3.0, hosting a game once turned this on for good, unasked
 	if d.cfg.UIPort == 47831 || d.cfg.UIPort == 0 {
 		d.cfg.UIPort = 47861 // early test builds saved another port
 	}
@@ -568,7 +577,7 @@ func main() {
 		for range time.Tick(time.Minute) {
 			d.mu.Lock()
 			idle := !d.uiLast.IsZero() && time.Since(d.uiLast) > 10*time.Minute
-			keep := d.cfg.KeepRunning || hosting
+			keep := d.stays()
 			d.mu.Unlock()
 			if idle && !keep {
 				d.quit()

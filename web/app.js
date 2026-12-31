@@ -1911,7 +1911,10 @@ async function fillDevice(sec){
       i.activitySupported ? sw("Show the game I'm playing (Steam, Epic, GOG, Xbox, Battle.net, Riot, EA, Ubisoft and other PC games)", "games", i.games) : null,
       i.activitySupported ? sw("Show the movie or show I'm watching (Netflix, Plex, YouTube and others)", "media", i.media) : null,
       i.activitySupported ? el("p", {class:"note"}, "Only the game's or show's name is shared, with the people in your campaigns, and only while Planet X is open. Nothing else about your computer is.") : null,
+      i.host ? sw("Keep the game open for players when I close this window", "hostOn", i.hostOn) : null,
+      i.host ? el("p", {class:"note"}, "Off: closing the window closes Planet X and the game with it, and players can come back when you open it again.") : null,
       sw("Open Planet X when you sign in to this computer", "startup", i.startup),
+      el("p", {class:"note"}, "It then stays open in the background, also without a window. Otherwise it stops when you close it."),
       el("p", {class:"note"}, "Everything on this computer is kept, encrypted, in ", el("span", {class:"codebox"}, i.dataDir), i.protected ? " and its key is locked to your Windows account." : ".", i.host ? " The games you host are in its host folder; copy that folder for a backup." : ""),
       el("div", {class:"setrow", style:"justify-content:flex-start"}, el("button", {class:"btn danger", onclick: async () => {
         if (S.dirty){ clearTimeout(markDirty.t); await savePage(); }

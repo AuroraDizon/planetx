@@ -165,9 +165,6 @@ func (d *Desk) host(w http.ResponseWriter, r *http.Request) {
 		}
 		d.mu.Lock()
 		d.cfg.Host = b.On
-		if b.On {
-			d.cfg.KeepRunning = true
-		}
 		d.save()
 		d.mu.Unlock()
 	}

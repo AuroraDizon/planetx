@@ -23,7 +23,7 @@ with a link.
 3. Make your account. The first account is the Game Master.
 4. Press **Start a new campaign** and give it a name.
 
-The game is open while this computer is on and Planet X is running, also when its window is closed.
+The game is open while this computer is on and Planet X is running. Closing its window closes the game too, unless you turn on **Keep the game open for players when I close this window** in Settings.
 In Settings, under This device, you can have Planet X start with Windows.
 
 On Linux, unpack `PlanetX-linux.tar.gz`, run `./install-linux-app.sh`, and open Planet X from the apps
