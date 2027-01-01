@@ -16,6 +16,90 @@ const ReadLog = {
   recent(){ this.merge(); return Object.values(this.map).filter(r => { const l = MediaHub.lib(r.lib); return l && (l.kind === "comics" || l.kind === "books"); }).sort((a, b) => b.at - a.at); },
 };
 
+/* Sol Light's books in the Library: you sign in once to a Sol Light server you have an account on, and its
+   Read menus and shelves show up here. This device talks to that server itself: the game's host never gets the
+   sign-in, the books or their names, and nobody else at the table sees them. The password isn't kept. */
+const SolBooks = {
+  PRE: "sol~", libs: [], menus: [], off: [], err: "", at: 0, busy: null,
+  acc: (() => { try { return JSON.parse(localStorage.getItem("px.sol") || "null"); } catch { return null; } })(), // {url, key, name}
+  is(l){ return String(l || "").startsWith(this.PRE); },
+  // a Sol Light server only answers apps, not pages opened from some other address in a browser
+  can(){ return Net.native() || /^(127\.0\.0\.1|localhost)$/.test(location.hostname); },
+  get on(){ return !!this.acc && this.can(); },
+  url(what, extra = {}){
+    if (!this.acc) return "";
+    const x = {...extra}; if (x.lib) x.lib = x.lib.slice(this.PRE.length);
+    return this.acc.url + "/hub/media/" + what + "?" + new URLSearchParams({key: this.acc.key, ...x});
+  },
+  async api(path, body, acc = this.acc){
+    const r = await Net.fetch(acc.url + path, {method: body === undefined ? "GET" : "POST", timeout: 15000,
+      headers: {...(body === undefined ? {} : {"Content-Type": "application/json"}), ...(acc.key ? {"X-SL-Session": acc.key} : {})}, body: body === undefined ? null : JSON.stringify(body)});
+    let j = {}; try { j = await r.json(); } catch {}
+    if (!r.ok) throw Object.assign(new Error(j.error || "Sol Light answered " + r.status + "."), {status: r.status});
+    return j;
+  },
+  load(){ return this.busy ||= this._load().finally(() => { this.busy = null; }); },
+  async _load(){
+    if (!this.on) return;
+    this.at = Date.now();
+    const acc = this.acc, add = x => x && ({...x, lib: this.PRE + x.lib});
+    try {
+      const [l, m] = await Promise.all([this.api("/hub/media/libs"), this.api("/hub/menus?for=read").catch(() => ({}))]);
+      if (this.acc !== acc) return; // disconnected meanwhile
+      this.libs = (l.libs || []).filter(x => x.kind === "comics" || x.kind === "books").map(x => ({...x, id: this.PRE + x.id, from: x.from || "Sol Light", upload: false}));
+      this.menus = (m.menus || []).map(x => ({id: this.PRE + x.id, name: x.name, parent: this.PRE + (x.parent || ""), sol: true, shown: (x.shown || []).map(add), picAt: add(x.picAt)}));
+      this.off = (m.hiddenFolders || []).map(add); this.err = "";
+    } catch (e){
+      if (this.acc !== acc) return;
+      if (e.status === 401 || e.status === 403) this.expired();
+      else this.err = "Sol Light isn't answering right now. Is its server on, and can this device reach it?";
+    }
+    Read.libsChanged();
+  },
+  expired(){ this.clear(); this.err = "Sol Light asks you to sign in again."; },
+  clear(){ this.acc = null; this.libs = []; this.menus = []; this.off = []; this.err = ""; localStorage.removeItem("px.sol"); },
+  async forget(){ const acc = this.acc; this.clear(); if (acc) try { await this.api("/hub/auth/logout", {}, acc); } catch {} },
+  // the server's address as people write it: "https://…", or "name:47901" on a home network
+  async find(text){
+    let t = text.trim(); if (!t) throw new Error("Type your Sol Light server's address.");
+    const tries = [];
+    if (/^https?:\/\//i.test(t)) tries.push(t);
+    else { const h = t.split(/[/:]/)[0]; tries.push("https://" + t); if (!h.includes(".") || /^[\d.]+$/.test(h) || /\.(local|lan|home)$/i.test(h)) tries.push("http://" + t); }
+    for (const x of tries){
+      let u; try { u = new URL(x).origin; } catch { continue; }
+      try { const r = await Net.fetch(u + "/hub/ping", {timeout: 8000}); if (r.ok && (await r.json()).app === "sollight-server") return u; } catch {}
+    }
+    throw new Error("No Sol Light server answered there. Use the same address as in Sol Light, with http:// or https:// in front.");
+  },
+  connect(){
+    modal("Connect Sol Light", body => {
+      const addr = el("input", {class: "field", id: "solAddr", placeholder: "https://… or http://name:47901", value: localStorage.getItem("px.sol.url") || "", autocapitalize: "none", spellcheck: "false"});
+      const login = el("input", {class: "field", id: "solLogin", autocomplete: "off", autocapitalize: "none", spellcheck: "false"}), pw = passField("solPass", "");
+      const err = formErr(), go = el("button", {class: "btn primary"}, "Connect");
+      go.onclick = async () => {
+        err.textContent = "";
+        if (!login.value.trim() || !pw.inp.value) return err.textContent = "Type your Sol Light user name and password.";
+        const done = busy(go, "Connecting…");
+        try {
+          const url = await this.find(addr.value);
+          const j = await this.api("/hub/auth/login", {login: login.value.trim(), password: pw.inp.value, device: "Planet X"}, {url});
+          this.acc = {url, key: j.token, name: j.me?.display || login.value.trim()}; this.err = "";
+          localStorage.setItem("px.sol", JSON.stringify(this.acc)); localStorage.setItem("px.sol.url", url);
+          await this.load(); closeModal(); toast(this.libs.length ? "Sol Light's books are in your Library." : "Connected, but that server shares no books yet.");
+        } catch (e){ done(); err.textContent = e.message; }
+      };
+      for (const i of [addr, login, pw.inp]) i.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); go.click(); } });
+      put(body, el("p", {class: "note"}, "Sign in with your Sol Light account, and pick any of its books right here. You only do this once on each device."),
+        el("label", {class: "lab", for: "solAddr"}, "Your Sol Light server's address"), addr,
+        el("label", {class: "lab", for: "solLogin"}, "User name"), login,
+        el("label", {class: "lab", for: "solPass"}, "Password"), pw.row, err,
+        el("p", {class: "note"}, "This goes straight from here to Sol Light. The game's host and the other players don't see it, or what you read."),
+        el("div", {class: "setrow", style: "justify-content:flex-end"}, el("button", {class: "btn", onclick: closeModal}, "Cancel"), go));
+      (addr.value ? login : addr).focus();
+    });
+  },
+};
+
 const Read = (() => {
   let lib = "", path = "", list = null, err = "", loading = false;
   let book = null; // the open reader: {lib, path, name, kind, ...}
@@ -41,7 +125,7 @@ const Read = (() => {
   let artV = 0; // goes up when a picture is changed, so the new one shows
   // admins and managers choose pictures: a book's goes beside it ("<book>-poster.jpg"), a folder's in it (poster.jpg)
   function artBtn(l, p, name, has){
-    if (!Server.manages()) return null;
+    if (!Server.manages() || SolBooks.is(l)) return null;
     return el("button", {class: "btn icon w-artbtn", title: "Cover picture", "aria-label": "Cover picture for " + name, onclick: e => {
       e.stopPropagation();
       const pick = () => { const inp = el("input", {type: "file", accept: "image/jpeg,image/png,image/webp", style: "display:none"}); inp.onchange = () => { const f = inp.files[0]; inp.remove(); if (f) sendArt(l, p, f); }; document.body.append(inp); inp.click(); };
@@ -102,9 +186,10 @@ const Read = (() => {
     const before = JSON.stringify([rm.menus, rm.canEdit, rm.off]);
     Watch.readMenus(!rmAt).then(x => { rm = x; }).catch(() => {}).finally(() => { rmBusy = false; rmAt = Date.now(); if (!book && JSON.stringify([rm.menus, rm.canEdit, rm.off]) !== before) draw(); });
   }
-  const rmById = id => rm.menus.find(m => m.id === id);
-  const rmKids = id => rm.menus.filter(m => (m.parent || "") === (id || ""));
-  const isOffR = (l, p) => (rm.off || []).some(h => h.lib === l && (!h.path || p === h.path || (p || "").startsWith(h.path + "/")));
+  const rmAll = () => [...rm.menus, ...SolBooks.menus];
+  const rmById = id => rmAll().find(m => m.id === id);
+  const rmKids = id => rmAll().filter(m => (m.parent || "") === (id || ""));
+  const isOffR = (l, p) => [...(rm.off || []), ...SolBooks.off].some(h => h.lib === l && (!h.path || p === h.path || (p || "").startsWith(h.path + "/")));
   const letterPic = n => el("div", {class: "w-poster noart"}, el("span", {}, (n || "?").slice(0, 1).toUpperCase()));
   function shownPic(s){
     if (!s || s.missing) return null;
@@ -128,7 +213,7 @@ const Read = (() => {
     const out = [el("nav", {class: "w-crumbs"}, el("button", {class: "wcrumb", onclick: () => { rmOpen = null; draw(); }}, "Home"),
       ...chain.flatMap(x => [el("span", {}, "›"), el("button", {class: "wcrumb", onclick: () => { rmOpen = x.id; draw(); }}, x.name)]),
       MediaHub.refreshBtn(async () => { rmAt = 0; rm = await Watch.readMenus(true); draw(); }))];
-    if (rm.canEdit) out.push(el("div", {class: "setrow w-upbar"},
+    if (rm.canEdit && !m.sol) out.push(el("div", {class: "setrow w-upbar"},
       el("button", {class: "btn primary", onclick: () => Watch.readFill(m.id)}, "📂 Fill from a folder…"),
       el("button", {class: "btn", onclick: () => Watch.readOrganize(m.id)}, "🗂 Organize menus"), filesBtn()));
     const subs = rmKids(m.id); if (subs.length) out.push(rmTiles(subs));
@@ -136,17 +221,77 @@ const Read = (() => {
     if (dirs.length) out.push(el("div", {class: "w-grid"}, ...dirs.map(s => el("div", {class: "w-fwrap"},
       el("button", {class: "w-folder", onclick: () => s.missing ? toast("That isn't on the server any more (moved or renamed?).") : open(s.lib, s.path)}, shownPic(s) || letterPic(s.name), el("b", {}, s.name), el("small", {}, s.missing ? "Not found on the server" : ""))))));
     if (books.length) out.push(el("div", {class: "r-shelf"}, ...books.map(s => shelfItem(s.lib, s.path, ReadLog.get(s.lib, s.path), {art: s.art ? baseOf(s.art) : ""}))));
-    if (!subs.length && !shown.length) out.push(el("p", {class: "note"}, rm.canEdit ? "Nothing in this menu yet. Press 📂 Fill from a folder… to choose where its books come from." : "Nothing in this menu yet."));
+    if (!subs.length && !shown.length) out.push(el("p", {class: "note"}, rm.canEdit && !m.sol ? "Nothing in this menu yet. Press 📂 Fill from a folder… to choose where its books come from." : "Nothing in this menu yet."));
     return out;
   }
   // the two-pane file organizer, for the Dungeon Master
-  const filesBtn = (l, p) => typeof ServerFiles !== "undefined" && ServerFiles.allowed ? el("button", {class: "btn", title: "Make folders, move, rename, upload and delete", onclick: () => ServerFiles.open(l ? {lib: l, path: p || ""} : null)}, "📁 Organize files") : null;
+  const filesBtn = (l, p) => typeof ServerFiles !== "undefined" && ServerFiles.allowed && !SolBooks.is(l) ? el("button", {class: "btn", title: "Make folders, move, rename, upload and delete", onclick: () => ServerFiles.open(l ? {lib: l, path: p || ""} : null)}, "📁 Organize files") : null;
+  // Sol Light's own first page: its menus, or its shelves when it has none
+  let solShelves = false;
+  function solPart(){
+    if (!SolBooks.on) return [];
+    if (Date.now() - SolBooks.at > 60000) SolBooks.load();
+    const tops = rmKids(SolBooks.PRE), libs = SolBooks.libs.filter(l => !isOffR(l.id, ""));
+    return [
+      el("div", {class: "w-homehead"}, el("h3", {}, "From Sol Light"), el("button", {class: "btn", title: "Signed in to Sol Light as " + SolBooks.acc.name, onclick: async () => {
+        if (await ask("Take Sol Light's books out of your Library? Nothing changes in Sol Light, and you can connect again later.", "Disconnect", "Keep them")){ SolBooks.forget(); draw(); } }}, "Disconnect")),
+      SolBooks.err ? el("p", {class: "note"}, SolBooks.err) : !tops.length && !libs.length ? el("p", {class: "note"}, SolBooks.busy ? "Looking for Sol Light's shelves…" : "That Sol Light server shares no books yet.") : null,
+      tops.length ? rmTiles(tops) : null,
+      tops.length && libs.length ? el("div", {class: "setrow w-upbar"}, el("button", {class: "btn", onclick: () => { solShelves = !solShelves; draw(); }}, solShelves ? "▾ All of Sol Light's shelves" : "▸ All of Sol Light's shelves")) : null,
+      libs.length && (!tops.length || solShelves) ? el("div", {class: "w-libs"}, ...libs.map(l => MediaHub.libTile(l, l.kind === "comics" ? "🗯" : "📖", () => open(l.id, ""), draw))) : null,
+      el("h3", {}, "At this table"),
+    ];
+  }
+  /* ---- finding a book by name, on every shelf of this table */
+  const ownShelves = () => MediaHub.libs.filter(l => !l.from && (l.kind === "comics" || l.kind === "books") && !isOffR(l.id, ""));
+  const noShelf = () => Server.isAdmin() ? "The table has no shelf yet. Press 📁 Share a folder with the table… and choose the folder your PDFs are in." : "The table has no shelf yet. The person who hosts the game can share one.";
+  let find = "", found = null, findErr = "", findT = 0, findSeq = 0;
+  async function runFind(){
+    const q = find.trim(), me = ++findSeq; found = null; findErr = "";
+    if (!q) return draw();
+    const got = await Promise.all(ownShelves().map(async l => { try { return ((await MediaHub.json("find", {lib: l.id, q})).files || []).map(f => ({...f, lib: l.id})); } catch (e){ findErr = e.message; return []; } }));
+    if (me !== findSeq) return;
+    found = got.flat().filter(f => !isOffR(f.lib, f.path)).sort((a, b) => natural(baseOf(a.path), baseOf(b.path)));
+    if (found.length) findErr = "";
+    draw();
+  }
+  function findBox(){
+    const i = el("input", {class: "field r-find", type: "search", placeholder: "Find a book by name…", "aria-label": "Find a book by name"}); i.value = find;
+    i.oninput = () => { find = i.value; clearTimeout(findT); findT = setTimeout(runFind, 250); };
+    return i;
+  }
+  function results(){
+    if (!found) return [el("p", {class: "note"}, "Looking…")];
+    if (!found.length) return [el("p", {class: "note"}, findErr || `No book here has “${find.trim()}” in its name.`)];
+    return [el("div", {class: "r-shelf"}, ...found.map(f => shelfItem(f.lib, f.path, ReadLog.get(f.lib, f.path))))];
+  }
+  // the top of the first page: search, and adding books without opening a shelf first
+  const ACCEPT = k => k === "comics" ? ".cbz,.cbr,.cb7,.pdf,.jpg,.png" : ".epub,.pdf,.txt,.jpg,.png";
+  const addTo = () => { const all = ownShelves().filter(l => l.upload); return all.find(l => l.kind === "books") || all[0]; };
+  function homeBar(libs){
+    const to = addTo();
+    return !libs.length ? null : el("div", {class: "setrow start wrap w-upbar r-top"}, findBox(),
+      to ? el("button", {class: "btn primary", title: "They go on the shelf " + to.name + ", where everyone at the table can read them", onclick: () => MediaHub.upload(to.id, "", ACCEPT(to.kind), p => open(to.id, p))}, "⇪ Add books to " + to.name) : null);
+  }
+  let sortNew = localStorage.getItem("sl.read.sort") === "new";
+  const sortBtn = () => el("button", {class: "btn", title: "Change the order", onclick: () => { sortNew = !sortNew; localStorage.setItem("sl.read.sort", sortNew ? "new" : "name"); draw(); }}, sortNew ? "↕ Newest first" : "↕ By name");
+  /* drop files from the computer: into the open folder, or onto the main shelf from the first page */
+  const dropTo = () => { if (book || find.trim()) return null; if (lib) return MediaHub.lib(lib)?.upload && !SolBooks.is(lib) ? {l: MediaHub.lib(lib), p: path} : null; const l = !rmOpen && addTo(); return l ? {l, p: ""} : null; };
+  function wireDrop(v){
+    if (v.dataset.drop) return; v.dataset.drop = "1";
+    const has = e => [...(e.dataTransfer?.types || [])].includes("Files");
+    v.addEventListener("dragover", e => { if (!has(e)) return; const to = dropTo(); e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = to ? "copy" : "none"; v.classList.toggle("r-dropping", !!to); });
+    v.addEventListener("dragleave", e => { if (!v.contains(e.relatedTarget)) v.classList.remove("r-dropping"); });
+    v.addEventListener("drop", e => { if (!has(e)) return; e.preventDefault(); e.stopPropagation(); v.classList.remove("r-dropping"); const to = dropTo(); if (to) MediaHub.sendFiles([...e.dataTransfer.files], to.l.id, to.p, p => { if (!book) open(to.l.id, p); }); });
+  }
   function home(){
     freshRM();
     const libs = MediaHub.libs.filter(l => (l.kind === "comics" || l.kind === "books") && !isOffR(l.id, ""));
     const going = ReadLog.recent().filter(r => !r.done).slice(0, 10);
     const tops = rmKids("");
     return [
+      homeBar(libs),
+      ...solPart(),
       tops.length || rm.canEdit ? el("div", {class: "w-homehead"}, tops.length ? el("h3", {}, "Menus") : el("span"),
         rm.canEdit ? el("div", {class: "setrow start wrap"}, filesBtn(libs[0]?.id), el("button", {class: "btn", onclick: () => Watch.readOrganize("")}, "🗂 Organize menus")) : null) : null,
       tops.length ? rmTiles(tops) : null,
@@ -154,7 +299,8 @@ const Read = (() => {
       !tops.length || shelvesOpen ? el("div", {class: "w-libs"}, ...libs.map(l => MediaHub.libTile(l, l.kind === "comics" ? "🗯" : "📖", () => open(l.id, ""), draw))) : null,
       going.length ? el("h3", {}, "Continue reading") : null,
       going.length ? el("div", {class: "r-shelf"}, ...going.map(r => shelfItem(r.lib, r.path, r))) : null,
-      !going.length ? el("p", {class: "note"}, "Pick a shelf. Whatever you open shows up here so you can carry on from your page.") : null,
+      !going.length ? el("p", {class: "note"}, libs.length || SolBooks.on ? "Pick a shelf. Whatever you open shows up here so you can carry on from your page." : noShelf()) : null,
+      localBar(),
     ];
   }
   function folder(){
@@ -162,9 +308,11 @@ const Read = (() => {
     if (err) return [el("p", {class: "note"}, err), el("button", {class: "btn", onclick: () => open(lib, path)}, "↻ Try again")];
     if (!list) return [];
     const dirs = list.dirs.filter(d => !isOffR(lib, (path ? path + "/" : "") + d.name)).sort((a, b) => natural(a.name, b.name));
-    const files = list.files.slice().sort((a, b) => natural(a.name, b.name));
+    const files = list.files.slice().sort((a, b) => sortNew && (b.mod || 0) - (a.mod || 0) || natural(a.name, b.name));
     const comics = MediaHub.lib(lib)?.kind === "comics";
-    const out = [MediaHub.uploadBar(lib, path, comics ? "comics" : "books", comics ? ".cbz,.cbr,.cb7,.pdf,.jpg,.png" : ".epub,.pdf,.txt,.jpg,.png", p => open(lib, p)), filesBtn(lib, path)];
+    const bar = MediaHub.uploadBar(lib, path, comics ? "comics" : "books", comics ? ".cbz,.cbr,.cb7,.pdf,.jpg,.png" : ".epub,.pdf,.txt,.jpg,.png", p => open(lib, p)) || el("div", {class: "setrow w-upbar"});
+    bar.classList.add("start", "wrap"); bar.append(...[filesBtn(lib, path), files.length > 1 ? sortBtn() : null].filter(Boolean));
+    const out = [bar.children.length ? bar : null];
     // a folder shows its own picture, else (comics, series) the cover of the first book inside it
     const letter = d => el("div", {class: "w-poster noart"}, el("span", {}, d.name.slice(0, 1).toUpperCase()));
     const folderPic = (d, dp) => d.art ? el("img", {class: "w-poster", loading: "lazy", alt: "", src: MediaHub.srcOf("file", {lib, path: dp + "/" + d.art, ...(artV ? {v: artV} : {})})})
@@ -176,18 +324,36 @@ const Read = (() => {
         el("b", {}, d.name), el("small", {}, d.count ? `${d.count} ${d.count === 1 ? "item" : "items"}` : "")),
       artBtn(lib, dp, d.name, !!d.art && /^poster\./i.test(d.art))); })));
     if (files.length) out.push(el("div", {class: "r-shelf"}, ...files.map(f => { const p = (path ? path + "/" : "") + f.name; return shelfItem(lib, p, ReadLog.get(lib, p), f); })));
-    if (!dirs.length && !files.length) out.push(el("p", {class: "note"}, "Nothing to read in this folder."));
+    if (!dirs.length && !files.length) out.push(el("p", {class: "note"}, MediaHub.lib(lib)?.upload ? "Nothing in this folder yet. Press Upload, or drop files here from your computer." : "Nothing to read in this folder."));
     return out.filter(Boolean);
   }
+
+  /* ---- a book from this device: read here only. The file isn't sent anywhere, nobody else sees its name,
+     and only this device remembers the page. */
+  const LOCAL = "@device:", isLocal = l => String(l || "").startsWith(LOCAL);
+  function pickLocal(){
+    const i = el("input", {type: "file", accept: ".pdf,.epub,.txt,application/pdf,application/epub+zip,text/plain", style: "display:none"});
+    i.onchange = () => { const f = i.files[0]; i.remove(); if (!f) return;
+      if (![".pdf", ".epub", ".txt"].includes(extOf(f.name))) return toast("Choose a PDF, an EPUB or a text file.");
+      openBook(LOCAL + f.size, f.name, {file: f}); };
+    document.body.append(i); i.click();
+  }
+  // read by this person alone: a book from this device, or from their own Sol Light
+  const isMine = l => isLocal(l) || SolBooks.is(l);
+  const localBar = () => el("div", {class: "setrow start wrap w-upbar"},
+    SolBooks.can() && !SolBooks.on ? el("button", {class: "btn", title: "Pick any book from your Sol Light server", onclick: () => SolBooks.connect()}, "📚 Connect Sol Light…") : null,
+    SolBooks.err && !SolBooks.on ? el("span", {class: "note"}, SolBooks.err) : null,
+    el("button", {class: "btn", title: "PDF, EPUB or text. Only you see it, and it isn't uploaded.", onclick: pickLocal}, "📖 Open a file from this device…"),
+    Server.isAdmin() ? el("button", {class: "btn", title: "Share a folder of books from the computer that runs the game", onclick: () => openAdmin("libs")}, "📁 Share a folder with the table…") : null);
 
   /* ---- opening a book */
   async function openBook(l, p, opts = {}){
     if (!opts.keepTogether && !(together && opts.joining)){ together = false; sessRoom = R(); }
     closeBook(true);
     const kind = kindOf(p), rec = ReadLog.get(l, p) || {};
-    book = {lib: l, path: p, name: titleOf(baseOf(p)), kind, page: opts.page != null ? opts.page : rec.page || 0, pages: 0, two: localStorage.getItem("sl.read.two") === "1" && innerWidth >= 900, fit: localStorage.getItem("sl.read.fit") || "height"};
-    lib = l; path = dirOf(p);
-    History.add("read", book.name, dirOf(p).split("/").pop() || "");
+    book = {lib: l, path: p, file: opts.file || null, name: titleOf(baseOf(p)), kind, page: opts.page != null ? opts.page : rec.page || 0, pages: 0, two: localStorage.getItem("sl.read.two") === "1" && innerWidth >= 900, fit: localStorage.getItem("sl.read.fit") || "height"};
+    lib = isLocal(l) ? "" : l; path = isLocal(l) ? "" : dirOf(p);
+    if (!isMine(l)) History.add("read", book.name, dirOf(p).split("/").pop() || "");
     draw(true);
     const stage = view().querySelector(".r-stage");
     try {
@@ -201,17 +367,16 @@ const Read = (() => {
         status("Opening…");
         const pdfjs = await import("/vendor/pdf.min.mjs");
         pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.mjs";
-        const data = await fetchBytes(l, p);
+        const data = await fetchBytes(l, p, opts.file);
         book.pdf = await pdfjs.getDocument({data}).promise;
         book.pages = book.pdf.numPages;
         showPage();
       } else if (kind === "epub"){
         status("Opening…");
-        const data = await fetchBytes(l, p);
+        const data = await fetchBytes(l, p, opts.file);
         await openEpub(stage, data, opts.cfi ? {...rec, cfi: opts.cfi} : rec);
       } else {
-        const r = await fetch(MediaHub.srcOf("file", {lib: l, path: p}));
-        const text = await r.text();
+        const text = await (opts.file || await fetch(MediaHub.srcOf("file", {lib: l, path: p}))).text();
         const div = el("div", {class: "r-text"}, ...text.split(/\n\s*\n/).map(par => el("p", {}, par)));
         txtFont(div);
         stage.replaceChildren(div);
@@ -221,10 +386,11 @@ const Read = (() => {
     } catch (e){
       const s = view().querySelector(".r-stage");
       if (s && book && book.path === p) s.replaceChildren(el("div", {class: "r-msg"}, el("p", {class: "note"}, e.message || "Couldn't open this one."),
-        el("button", {class: "btn", onclick: () => openBook(l, p)}, "↻ Try again")));
+        el("button", {class: "btn", onclick: () => openBook(l, p, {file: opts.file})}, "↻ Try again")));
     }
   }
-  async function fetchBytes(l, p){
+  async function fetchBytes(l, p, file){
+    if (file) return new Uint8Array(await file.arrayBuffer());
     // on the phone this goes through the app's own loader, which streams it (no size limit)
     const r = await fetch(MediaHub.srcOf("file", {lib: l, path: p}));
     if (!r.ok) throw new Error("Couldn't load the file from the server.");
@@ -236,7 +402,7 @@ const Read = (() => {
     const rec = {pages: book.pages, page: book.page, ...extra};
     if (rec.pct == null && book.pages) rec.pct = (book.page + 1) / book.pages;
     rec.done = rec.pct >= 0.995;
-    ReadLog.set(book.lib, book.path, rec, push || Date.now() - pushT > 30000);
+    ReadLog.set(book.lib, book.path, rec, !isMine(book.lib) && (push || Date.now() - pushT > 30000));
     if (push || Date.now() - pushT > 30000) pushT = Date.now();
   }
 
@@ -514,7 +680,7 @@ const Read = (() => {
     try { book.epub && book.epub.destroy(); } catch {}
     try { book.pdf && book.pdf.destroy(); } catch {}
     book = null;
-    if (!quiet){ together = false; tick(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); open(lib, path); }
+    if (!quiet){ together = false; tick(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); if (lib) open(lib, path); else draw(); }
   }
   function key(e){
     if (!book || !visible() || document.querySelector(".modal-back:not([hidden])")) return;
@@ -551,7 +717,7 @@ const Read = (() => {
       k === "epub" ? btn(PAPER[paper()].label, nextPaper, "Page colour: Night, Sepia or Day") : null,
       (k === "comic" || k === "pdf") && innerWidth >= 900 ? el("button", {class: "btn" + (book.two ? " on" : ""), title: "Two pages side by side", onclick: () => { book.two = !book.two; localStorage.setItem("sl.read.two", book.two ? "1" : "0"); draw(); showPage(); }}, "Two pages") : null,
       k === "comic" || k === "pdf" ? el("button", {class: "btn", title: "Fit the page to the width or the height", onclick: () => { book.fit = book.fit === "width" ? "height" : "width"; localStorage.setItem("sl.read.fit", book.fit); showPage(); draw(); }}, book.fit === "width" ? "Fit height" : "Fit width") : null,
-      (() => { const r = sessRoom || R(); return r && !isVault(r) ? el("label", {class: "w-together r-together", title: `Everyone in ${r.title} who joins sees the same page as you`},
+      (() => { const r = sessRoom || R(); return r && !isVault(r) && !isMine(book.lib) ? el("label", {class: "w-together r-together", title: `Everyone in ${r.title} who joins sees the same page as you`},
         el("input", {type: "checkbox", class: "switch", checked: together, onchange: e => { together = e.target.checked; sessRoom = R(); ctl = Date.now(); tick(); draw(); }}),
         el("span", {}, together ? readers() : `Read together in ${r.title}`)) : null; })(),
       btn("Full screen", () => { if (window.PlanetXAndroid?.immersive) return phoneFull(!phoneIsFull); const w = view().querySelector(".r-wrap"); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else w.requestFullscreen?.().catch(() => {}); }));
@@ -594,6 +760,7 @@ const Read = (() => {
 
   function draw(full){
     const v = view(); if (!v) return;
+    wireDrop(v);
     if (!visible() && !book) return;
     if (!full && book && v.querySelector(".r-wrap.reading") && v.querySelector(".r-stage")){
       // keep the page that's showing; redraw only the head and bar
@@ -605,13 +772,15 @@ const Read = (() => {
     }
     let body;
     if (book) body = reader();
-    else if (!MediaHub.libs.some(l => l.kind === "comics" || l.kind === "books")) body = [el("nav", {class: "w-crumbs"}, MediaHub.refreshBtn()), el("p", {class: "note"}, MediaHub.loaded ? "The server's comics and ebooks can't be seen right now. Press ↻ to look again." : "Looking for the server's shelves…")];
+    else if (!lib && !SolBooks.on && !MediaHub.libs.some(l => l.kind === "comics" || l.kind === "books")) body = [el("nav", {class: "w-crumbs"}, MediaHub.refreshBtn()), el("p", {class: "note"}, MediaHub.loaded ? noShelf() : "Looking for the server's shelves…"), localBar()];
     else if (!lib && rmOpen) body = menuPage();
-    else if (!lib) body = [el("nav", {class: "w-crumbs"}, MediaHub.refreshBtn(async () => { rmAt = 0; rm = await Watch.readMenus(true); draw(); })), ...home()];
+    else if (!lib) body = [el("nav", {class: "w-crumbs"}, MediaHub.refreshBtn(async () => { rmAt = 0; rm = await Watch.readMenus(true); draw(); })), ...(find.trim() ? [homeBar(ownShelves()), ...results()] : home())];
     else body = [crumbs(), ...folder()];
     const wrap = el("div", {class: "w-wrap r-wrap" + (book ? " reading" : "") + (book && phoneIsFull ? " r-phonefull" : "")}, ...body.filter(Boolean), book && phoneIsFull ? el("button", {class: "r-fullx", "aria-label": "Leave full screen", onclick: () => phoneFull(false)}, "✕") : null);
     if (!book && v.firstElementChild?.outerHTML === wrap.outerHTML) return; // unchanged: don't make the shelves flicker
+    const typing = v.querySelector(".r-find") === document.activeElement && document.activeElement, at = typing && typing.selectionStart;
     v.replaceChildren(wrap);
+    if (typing){ const i = v.querySelector(".r-find"); if (i){ i.focus(); i.setSelectionRange(at, at); } }
   }
   addEventListener("resize", () => { clearTimeout(Read.rt); Read.rt = setTimeout(() => { if (book && (book.kind === "pdf")) showPage(); }, 300); });
 
@@ -621,7 +790,7 @@ const Read = (() => {
     return names.length ? `Reading with ${[...new Set(names)].join(", ")}` : "Waiting for others to join…";
   }
   function presence(room){
-    if (!book || room !== sessRoom) return {};
+    if (!book || isMine(book.lib) || room !== sessRoom) return {};
     return {rd: {lib: book.lib, path: book.path, title: book.name, kind: book.kind, together, ctl, page: book.page, cfi: book.cfi || ""}};
   }
   function follow(){

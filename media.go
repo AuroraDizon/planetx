@@ -290,6 +290,12 @@ func (h *Hub) serveMedia(w http.ResponseWriter, r *http.Request, what string) {
 	switch what {
 	case "list":
 		h.mediaList(w, l, p)
+	case "find":
+		if l.Kind != "books" && l.Kind != "comics" {
+			fail(w, 404, "Not found.")
+			return
+		}
+		jsonOut(w, 200, map[string]any{"files": findBooks(l, p, q.Get("q"))})
 	case "file":
 		st, err := os.Stat(p)
 		if err != nil || st.IsDir() {

@@ -161,7 +161,27 @@ func (h *Hub) libState() map[string]any {
 	return map[string]any{"fixed": fixed, "added": added, "sep": string(filepath.Separator), "ffmpeg": haveTool("ffmpeg") && haveTool("ffprobe"), "os": runtime.GOOS}
 }
 
-// browseDirs lists the folders inside p, so the admin can pick one. Empty p: the drives on
+// music and films the folder window shows by name, so the admin can tell it's the right folder
+var browseMedia = map[string]bool{".mp3": true, ".m4a": true, ".flac": true, ".ogg": true, ".opus": true, ".wav": true, ".mp4": true, ".mkv": true, ".webm": true, ".mov": true, ".avi": true, ".m4v": true}
+
+// usualPlaces: Desktop, Documents and so on, for the folder window. Only the ones that exist.
+func usualPlaces() []string {
+	out := []string{}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return out
+	}
+	for _, b := range []string{home, filepath.Join(home, "OneDrive")} {
+		for _, n := range []string{"Desktop", "Documents", "Downloads", "Music", "Videos"} {
+			if st, err := os.Stat(filepath.Join(b, n)); err == nil && st.IsDir() {
+				out = append(out, filepath.Join(b, n))
+			}
+		}
+	}
+	return out
+}
+
+// browseDirs lists the folders inside p (and the names of books, music and films), so the admin can pick one. Empty p: the drives on
 // Windows, / elsewhere.
 func browseDirs(p string) map[string]any {
 	p = strings.TrimSpace(p)
@@ -173,7 +193,7 @@ func browseDirs(p string) map[string]any {
 				drives = append(drives, d)
 			}
 		}
-		return map[string]any{"path": "", "parent": "", "dirs": drives}
+		return map[string]any{"path": "", "parent": "", "dirs": drives, "drives": drives, "places": usualPlaces()}
 	}
 	if p == "" {
 		p = "/"
@@ -186,7 +206,7 @@ func browseDirs(p string) map[string]any {
 	if err != nil {
 		return map[string]any{"path": abs, "error": "The server can't open this folder."}
 	}
-	dirs := []string{}
+	dirs, files := []string{}, []string{}
 	for _, e := range ents {
 		if strings.HasPrefix(e.Name(), ".") || strings.HasPrefix(e.Name(), "$") {
 			continue
@@ -197,9 +217,12 @@ func browseDirs(p string) map[string]any {
 			if st, err := os.Stat(filepath.Join(abs, e.Name())); err == nil && st.IsDir() {
 				dirs = append(dirs, filepath.Join(abs, e.Name()))
 			}
+		} else if x := strings.ToLower(filepath.Ext(e.Name())); len(files) < 500 && (bookExt[x] != "" || comicExt[x] != "" || browseMedia[x]) {
+			files = append(files, e.Name())
 		}
 	}
 	sort.Slice(dirs, func(i, j int) bool { return strings.ToLower(dirs[i]) < strings.ToLower(dirs[j]) })
+	sort.Slice(files, func(i, j int) bool { return strings.ToLower(files[i]) < strings.ToLower(files[j]) })
 	parent := filepath.Dir(abs)
 	if parent == abs {
 		parent = ""
@@ -207,5 +230,5 @@ func browseDirs(p string) map[string]any {
 			parent = "-" // already at the top
 		}
 	}
-	return map[string]any{"path": abs, "parent": parent, "dirs": dirs}
+	return map[string]any{"path": abs, "parent": parent, "dirs": dirs, "files": files}
 }

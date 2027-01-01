@@ -81,6 +81,7 @@ const MediaHub = {
       canEdit && l.banner ? el("button", {class: "btn icon w-artbtn w-bdel", title: "Use the folders' covers instead", "aria-label": "Remove the picture", onclick: remove}, "✕") : null);
   },
   url(what, extra = {}){
+    if (SolBooks.is(extra.lib)) return SolBooks.url(what, extra);
     const r = this.room(); if (!r) return "";
     const k = this.key();
     return Sync.hubURL("/hub/media/" + what + "?" + new URLSearchParams({room: r.id, token: r.token, ...(k ? {key: k} : {}), ...extra}));
@@ -93,18 +94,20 @@ const MediaHub = {
   srcOf(what, extra){ const u = this.url(what, extra); return Net.native() ? "https://planetx.app/_hub/?u=" + encodeURIComponent(u) : u; },
   async json(what, extra, timeout = 20000){
     let r;
-    const tag = `media ${what}${extra && extra.path != null ? " \"" + extra.path + "\"" : ""}`;
+    const sol = SolBooks.is(extra && extra.lib); // Sol Light's book names stay out of the log that bug reports send
+    const tag = `media ${what}${sol ? " (Sol Light)" : extra && extra.path != null ? " \"" + extra.path + "\"" : ""}`;
     try { r = await Net.fetch(this.url(what, extra), {timeout}); }
     catch (e){ console.warn(`${tag}: no answer (${e && e.message || e})`); throw new Error("The server didn't answer in time."); }
     if (r.ok){
       const j = await r.json();
       // a line for bug reports: what the server sent back
-      if (what === "list") console.info(`${tag}: ${(j.dirs || []).length} folders, ${(j.files || []).length} files${j.nskipped ? `, ${j.nskipped} not shown (${(j.skipped || []).map(x => x.name + ": " + x.why).join("; ")})` : ""}${(j.lost || []).length ? `, ${j.lost.length} lost their ending` : ""}`);
+      if (what === "list" && !sol) console.info(`${tag}: ${(j.dirs || []).length} folders, ${(j.files || []).length} files${j.nskipped ? `, ${j.nskipped} not shown (${(j.skipped || []).map(x => x.name + ": " + x.why).join("; ")})` : ""}${(j.lost || []).length ? `, ${j.lost.length} lost their ending` : ""}`);
       else if (what === "libs") console.info(`media libs: ${(j.libs || []).map(l => l.name + " (" + l.kind + ")").join(", ") || "none"}`);
       return j;
     }
     console.warn(`${tag}: the server answered ${r.status}`);
     let why = ""; try { why = (await r.json()).error || ""; } catch {}
+    if (sol && (r.status === 401 || r.status === 403)){ SolBooks.expired(); throw new Error("Sol Light asks you to sign in again. Go to Home, then Connect Sol Light."); }
     if (r.status === 404) throw new Error(why && why !== "Not found." ? why : "That isn't there any more.");
     if (r.status >= 500 && why) throw new Error("The server couldn't open this: " + why);
     throw new Error("The server's media folders can't be reached right now.");
@@ -124,12 +127,12 @@ const MediaHub = {
   refreshBtn(after){
     return el("button", {class: "btn icon w-refresh", title: "Refresh: look at the server again", "aria-label": "Refresh", onclick: async e => {
       const b = e.currentTarget; b.classList.add("spinning");
-      await this.load(); await after?.();
+      await Promise.all([this.load(), SolBooks.load()]); await after?.();
       b.classList.remove("spinning");
     }}, "↻");
   },
   kind(k){ return this.libs.filter(l => l.kind === k); },
-  lib(id){ return this.libs.find(l => l.id === id); },
+  lib(id){ return (SolBooks.is(id) ? SolBooks.libs : this.libs).find(l => l.id === id); },
 
   /* Download: anyone. The PC saves it to Downloads; the phone uses Android's own downloader. */
   download(lib, path){
@@ -151,8 +154,11 @@ const MediaHub = {
   },
   upload(lib, path, accept, after){
     const inp = el("input", {type: "file", multiple: true, accept, style: "display:none"});
-    inp.onchange = async () => {
-      const files = [...inp.files]; inp.remove(); if (!files.length) return;
+    inp.onchange = () => { const files = [...inp.files]; inp.remove(); this.sendFiles(files, lib, path, after); };
+    document.body.append(inp); inp.click();
+  },
+  async sendFiles(files, lib, path, after){
+      if (!files.length) return;
       let ok = 0; const bad = [];
       for (let i = 0; i < files.length; i++){
         const f = files[i], tag = files.length > 1 ? `${i + 1} of ${files.length}: ` : "";
@@ -165,8 +171,6 @@ const MediaHub = {
       showProgress("", -1);
       toast(bad.length ? `Uploaded ${ok}. Didn't go: ${bad.slice(0, 2).join(", ")}${bad.length > 2 ? "…" : ""}` : `Uploaded ${ok} ${ok === 1 ? "file" : "files"}.`, 6000);
       after(path);
-    };
-    document.body.append(inp); inp.click();
   },
   // sends one file; resolves "" when it went, or the reason it didn't
   sending: 0, // uploads going: the phone keeps the page awake for them

@@ -2,8 +2,8 @@
 /* Planet X: your account on the server, the admin panel, friends and profiles,
    feedback, and the update check. */
 
-const APP_VERSION = "1.3.2";
-const APP_BUILD = "2026-12-31 13:09"; // set by tools/stamp.sh at each build, so two builds of one version can be told apart
+const APP_VERSION = "1.4.0";
+const APP_BUILD = "2026-12-31 21:32"; // set by tools/stamp.sh at each build, so two builds of one version can be told apart
 // the project's community chat, shown in Settings › Help and updates when set (forks: put your own, or "")
 const COMMUNITY_URL = "";
 // append, leaving out anything that's null or false
@@ -79,6 +79,7 @@ const Server = {
   },
   async signOut(){
     try { await this.api("/hub/auth/logout", {}); } catch {}
+    await SolBooks.forget();
     this.token = ""; location.reload();
   },
 
@@ -459,25 +460,52 @@ function openFeedback(){
   });
 }
 
+/* ================================================================ choosing a folder on the server's computer
+   A window with the drives and usual places on the left, and the folders to click through on the right. */
+function pickFolder(from, done){
+  const base = p => p.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || p;
+  const side = el("nav", {class: "fp-side", "aria-label": "Places"}), crumbs = el("div", {class: "fp-crumbs"}), list = el("div", {class: "fp-list"}), foot = el("div", {class: "fp-at"});
+  let at = "", turn = 0, places = [], names = [];
+  const use = el("button", {class: "btn primary", disabled: true, onclick: () => { const p = at; close(); done(p, names); }}, "Use this folder");
+  const box = el("div", {class: "modal glass fp", role: "dialog", "aria-modal": "true", "aria-label": "Choose a folder"},
+    el("header", {}, el("h2", {}, "Choose a folder"), el("button", {class: "btn icon", "aria-label": "Close", onclick: () => close()}, icon("x"))),
+    el("div", {class: "fp-body"}, side, el("div", {class: "fp-main"}, crumbs, list)),
+    el("footer", {class: "fp-foot"}, foot, el("button", {class: "btn", onclick: () => close()}, "Cancel"), use));
+  const scrim = el("div", {class: "scrim fp-scrim", onclick: e => { if (e.target === scrim) close(); }}, box);
+  const onKey = e => { if (e.key === "Escape"){ e.stopPropagation(); e.preventDefault(); close(); } };
+  const close = () => { removeEventListener("keydown", onKey, true); scrim.remove(); };
+  const drawSide = () => side.replaceChildren(...places.map(([label, p]) => el("button", {class: "fp-place", "aria-current": p === at ? "true" : null, title: p, onclick: () => go(p)}, label)));
+  async function go(p){
+    const me = ++turn; list.replaceChildren(el("p", {class: "note"}, "Looking…"));
+    let r; try { r = await Server.api("/hub/admin/libs", {action: "browse", path: p}); } catch (x){ r = {path: p, error: x.message}; }
+    if (me !== turn) return false;
+    at = r.path || ""; use.disabled = !at || !!r.error; foot.textContent = at || "Open a drive or a folder"; foot.title = at;
+    // the way here, every part of it clickable
+    const win = /^[a-z]:|^\\\\/i.test(at), sep = win ? "\\" : "/", trail = [["This computer", ""]];
+    if (/^[a-z]:/i.test(at)){ let x = at.slice(0, 3); trail.push([at.slice(0, 2), x]); for (const n of at.slice(3).split(sep).filter(Boolean)){ x = x.replace(/\\$/, "") + sep + n; trail.push([n, x]); } }
+    else if (win) trail.push([at, at]);
+    else { let x = ""; for (const n of at.split("/").filter(Boolean)){ x += "/" + n; trail.push([n, x]); } }
+    crumbs.replaceChildren(...trail.flatMap(([n, x], i) => [i ? el("span", {}, "›") : null, el("button", {class: "wcrumb", onclick: () => go(x)}, n)]).filter(Boolean));
+    drawSide();
+    const dirs = r.dirs || [], files = names = r.files || [];
+    list.replaceChildren(...[r.error ? el("p", {class: "note"}, r.error) : null,
+      ...dirs.map(d => el("button", {class: "fp-row", onclick: () => go(d)}, el("i", {}, r.path ? "📁" : "💽"), el("span", {}, r.path ? base(d) : d))),
+      ...files.map(f => el("button", {class: "fp-row file", title: "Use the folder this file is in", onclick: () => use.click()}, el("i", {}, /\.(mp3|m4a|flac|ogg|opus|wav)$/i.test(f) ? "🎵" : /\.(mp4|mkv|webm|mov|avi|m4v)$/i.test(f) ? "🎞" : "📖"), el("span", {}, f))),
+      !dirs.length && !files.length && !r.error ? el("p", {class: "note"}, "No folders, books or music in here.") : null].filter(Boolean));
+    list.scrollTop = 0; return r;
+  }
+  addEventListener("keydown", onKey, true); $("#overlay").append(scrim);
+  (async () => { const top = await go(""); if (!top) return;
+    places = [...(top.places || []).map(p => [(/onedrive/i.test(p) ? "OneDrive " : "") + base(p), p]), ...(top.drives || []).map(d => [d, d])]; drawSide();
+    if (from) await go(from); })();
+}
+
 /* ================================================================ admin: where the data lives */
 function dataDirSection(){
   const box = el("div", {}, el("p", {class: "note"}, "Looking…"));
   const draw = async (st) => {
     if (!st) try { st = await Server.api("/hub/admin/datadir"); } catch (x){ box.replaceChildren(el("p", {class: "note"}, x.message)); return; }
     const path = el("input", {class: "field", placeholder: "D:\\Planet X data", style: "flex:1;min-width:160px"});
-    const picker = el("div", {class: "dirpick", hidden: true});
-    const browse = async where => {
-      picker.hidden = false;
-      let r; try { r = await Server.api("/hub/admin/libs", {action: "browse", path: where}); } catch (x){ toast(x.message); picker.hidden = true; return; }
-      picker.replaceChildren(
-        el("div", {class: "setrow"}, el("b", {style: "flex:1;word-break:break-all"}, r.path || "This computer"),
-          r.path ? el("button", {class: "btn primary", onclick: () => { path.value = r.path; picker.hidden = true; }}, "Use this folder") : null,
-          el("button", {class: "btn", onclick: () => picker.hidden = true}, "Close")),
-        r.error ? el("p", {class: "note"}, r.error) : null,
-        el("div", {class: "dirlist"},
-          r.path && r.parent !== "-" ? el("button", {class: "btn", onclick: () => browse(r.parent)}, "⬑ Up") : null,
-          ...(r.dirs || []).map(d => el("button", {class: "btn", onclick: () => browse(d)}, "📁 " + (d.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || d)))));
-    };
     box.replaceChildren(
       el("p", {class: "note"}, "Accounts, rooms, chat pictures and files are kept in:"),
       el("div", {class: "codebox", style: "word-break:break-all"}, st.current),
@@ -485,7 +513,7 @@ function dataDirSection(){
       : st.pending ? [el("p", {class: "note"}, "It will move to " + st.pending + " the next time the server starts. Restart the server to do it now. The old folder stays as a backup you can delete afterwards."),
           el("div", {class: "setrow", style: "justify-content:flex-end"}, el("button", {class: "btn", onclick: async () => { try { draw(await Server.api("/hub/admin/datadir", {action: "cancel"})); } catch (x){ toast(x.message); } }}, "Don't move it"))]
       : [el("p", {class: "note"}, "To keep it somewhere else (another drive, say), pick an empty folder. The server copies everything there the next time it starts, and keeps the old folder as a backup."),
-         el("div", {class: "setrow"}, path, el("button", {class: "btn", onclick: () => browse(path.value.trim())}, "Browse…")), picker,
+         el("div", {class: "setrow"}, path, el("button", {class: "btn", onclick: () => pickFolder(path.value.trim(), p => { path.value = p; })}, "📁 Choose a folder…")),
          el("div", {class: "setrow", style: "justify-content:flex-end"}, el("button", {class: "btn primary", onclick: async () => { try { draw(await Server.api("/hub/admin/datadir", {action: "move", path: path.value.trim()})); toast("Restart the server to move its data there."); } catch (x){ toast(x.message, 7000); } }}, "Move the data here"))]));
   };
   draw();
@@ -511,17 +539,19 @@ function libsTab(sec, m){
       for (const l of m.fixed) put(sec, el("div", {class: "friend"}, el("div", {class: "who"}, el("b", {}, l.name), el("span", {}, `${(LIB_KINDS.find(k => k[0] === l.kind) || [, l.kind])[1]} · ${l.path}`))));
       put(sec, el("p", {class: "note"}, "These come from the server's start-up options (--video, --music and so on). Change them there, or remove them there and add them here instead."));
     }
+    const adder = el("div", {class: "libadd"}); put(sec, adder);
     put(sec, el("label", {class: "lab"}, "Your media folders"));
-    if (!(m.added || []).length) put(sec, el("p", {class: "note"}, "None yet. Add one below."));
+    if (!(m.added || []).length) put(sec, el("p", {class: "note"}, "None yet. Add one above."));
     for (const l of m.added || []){
       const e = {id: l.id, name: l.name, kind: l.kind, path: l.path, upload: !!l.upload};
       const name = el("input", {class: "field", value: l.name, maxlength: 60, style: "flex:1;min-width:120px"}); name.oninput = () => e.name = name.value;
       const up = el("input", {type: "checkbox", class: "switch", checked: e.upload, onchange: ev => e.upload = ev.target.checked});
       put(sec, el("div", {class: "libedit" + (l.missing ? " off" : "")},
         el("div", {class: "setrow"}, name, kindSel(e.kind, v => e.kind = v)),
-        el("div", {class: "note"}, l.path + (l.missing ? "  (the server can't find this folder right now, so it's hidden)" : "")),
+        el("div", {class: "note lib-at"}, l.path + (l.missing ? "  (the server can't find this folder right now, so it's hidden)" : "")),
         el("div", {class: "setrow"}, el("label", {}, "People with upload rights may add files here"), up),
         el("div", {class: "setrow", style: "justify-content:flex-end"},
+          el("button", {class: "btn", onclick: ev => { const row = ev.currentTarget.closest(".libedit"); pickFolder(l.missing ? "" : e.path, p => { e.path = p; row.querySelector(".lib-at").textContent = p + "  (press Save to use this folder)"; }); }}, "Change folder…"),
           el("button", {class: "btn", onclick: async () => { if (await ask(`Stop sharing "${l.name}"? The files stay on the computer.`, "Remove", "Keep it")) { const r = await call({action: "remove", id: l.id}); if (r) draw(r); } }}, "Remove"),
           el("button", {class: "btn primary", onclick: async ev => { const r = await call({action: "edit", ...e}, ev.currentTarget); if (r){ toast("Saved."); draw(r); } }}, "Save"))));
     }
@@ -529,25 +559,13 @@ function libsTab(sec, m){
     const n = {name: "", kind: "books", path: "", upload: false};
     const path = el("input", {class: "field", placeholder: m.sep === "\\" ? "D:\\D&D books" : "/home/me/dnd-books", style: "flex:1;min-width:160px"}); path.oninput = () => n.path = path.value;
     const name = el("input", {class: "field", placeholder: "Name people see, like Rulebooks", maxlength: 60}); name.oninput = () => n.name = name.value;
-    const picker = el("div", {class: "dirpick", hidden: true});
-    const browse = async where => {
-      picker.hidden = false; picker.replaceChildren(el("p", {class: "note"}, "Looking…"));
-      const r = await call({action: "browse", path: where});
-      if (!r) { picker.hidden = true; return; }
-      picker.replaceChildren(
-        el("div", {class: "setrow"}, el("b", {style: "flex:1;word-break:break-all"}, r.path || "This computer"),
-          r.path ? el("button", {class: "btn primary", onclick: () => { path.value = n.path = r.path; if (!name.value){ const b = r.path.replace(/[\\/]+$/, "").split(/[\\/]/).pop(); name.value = n.name = b; } picker.hidden = true; }}, "Use this folder") : null,
-          el("button", {class: "btn", onclick: () => picker.hidden = true}, "Close")),
-        r.error ? el("p", {class: "note"}, r.error) : null,
-        el("div", {class: "dirlist"},
-          r.path && r.parent !== "-" ? el("button", {class: "btn", onclick: () => browse(r.parent)}, "⬑ Up") : null,
-          ...(r.dirs || []).map(d => el("button", {class: "btn", onclick: () => browse(d)}, "📁 " + (d.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || d))),
-          !(r.dirs || []).length && !r.error ? el("p", {class: "note"}, "No folders in here.") : null));
-    };
-    put(sec, el("label", {class: "lab"}, "Add a folder"),
-      el("div", {class: "setrow"}, path, el("button", {class: "btn", onclick: () => browse(path.value.trim())}, "Browse…")),
-      picker, name,
-      el("div", {class: "setrow"}, el("label", {}, "What's in it"), kindSel(n.kind, v => n.kind = v)),
+    const kind = kindSel(n.kind, v => n.kind = v);
+    // what's in the folder says what kind it is; it can still be changed by hand
+    const guess = fs => { const c = {music: 0, video: 0, comics: 0, books: 0}; for (const f of fs) c[/\.(mp3|m4a|flac|ogg|opus|wav)$/i.test(f) ? "music" : /\.(mp4|mkv|webm|mov|avi|m4v)$/i.test(f) ? "video" : /\.cb[zr7]$/i.test(f) ? "comics" : "books"]++; return Object.keys(c).sort((a, b) => c[b] - c[a])[0]; };
+    const choose = () => pickFolder(n.path, (p, files) => { path.value = n.path = p; if (files.length) kind.value = n.kind = guess(files); if (!name.value) name.value = n.name = p.replace(/[\\/]+$/, "").split(/[\\/]/).pop(); });
+    put(adder, el("label", {class: "lab"}, "Add a folder"),
+      el("div", {class: "setrow"}, el("button", {class: "btn primary", onclick: choose}, "📁 Choose a folder…"), path), name,
+      el("div", {class: "setrow"}, el("label", {}, "What's in it"), kind),
       el("div", {class: "setrow"}, el("label", {}, "People with upload rights may add files here"), el("input", {type: "checkbox", class: "switch", onchange: e => n.upload = e.target.checked})),
       el("div", {class: "setrow", style: "justify-content:flex-end"}, el("button", {class: "btn primary", onclick: async ev => { const r = await call({action: "add", ...n}, ev.currentTarget); if (r){ toast("Added. It's in the " + (n.kind === "video" ? "Watch" : n.kind === "music" ? "Music" : "Library") + " tab now."); draw(r); } }}, "Add folder")));
   };

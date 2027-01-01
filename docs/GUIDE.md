@@ -172,11 +172,23 @@ plays; each player can turn it down or mute it for themselves.
 
 Hosting makes two folders for you, **Rulebooks** and **Table music**. Add files from the app (Library
 or the music box, **Upload**), or put them straight in the folders. The shield button, then **Books
-and music**, shows where they are and lets you add others.
+and music**, shows where they are and lets you add others: press **Choose a folder**, click your way to it, then **Use this folder**.
 
 Put your own rulebook PDFs in Rulebooks, then press **Monster manual** or **Player manual** once and
 pick which one it opens. Only share books that you're allowed to share. Planet X itself comes with the
 free rules only (see the end of this page).
+
+**Finding and adding books.** The **Library** tab is always there. Type in **Find a book by name** to look on every shelf
+of the table. The Game Master adds books with **Add books**, or by dropping files from the computer onto the Library or an
+open folder. ⇩ on a book downloads it, and everyone at the table can. In a folder, **By name** switches to newest first.
+
+**Books from Sol Light.** If you have an account on a Sol Light server, press **Connect Sol Light** in the Library
+and sign in once. Its menus and shelves then show up in your Library, and you can pick any book. Only you see them: the
+sign-in stays on your device, and the game's host and the other players don't see what you read. This works in the
+Planet X app, not in a browser at the game's address.
+
+**A book on your own device.** In the Library, press **Open a file from this device** and pick a PDF, EPUB or text
+file from any drive. Only you see it and nothing is uploaded. Pick the same file again later to carry on from your page.
 
 **Keeping it tidy.** In the Library, the Game Master has two buttons. **Organize files** shows two folders side by
 side: make folders, then move, rename, upload or delete. A manual button, a song or a menu keeps working after its file

@@ -80,7 +80,7 @@ const Layout = (() => {
           el("button", {class: "btn", onclick: () => pick("page")}, icon("page"), "Another page"),
           R() && R().feature("board") ? el("button", {class: "btn", onclick: () => pick("board")}, icon("board"), "The whiteboard") : null,
           MediaHub.kind("video").length ? el("button", {class: "btn", onclick: () => pick("watch")}, icon("tv"), "Watch") : null,
-          MediaHub.libs.some(l => l.kind === "comics" || l.kind === "books") ? el("button", {class: "btn", onclick: () => pick("read")}, icon("book"), "Read") : null),
+          Server.on("read") && R()?.meta.features?.read !== false ? el("button", {class: "btn", onclick: () => pick("read")}, icon("book"), "Library") : null),
         split ? el("button", {class: "btn", style: "margin-top:10px", onclick: () => pick(null)}, "Close the split") : null);
     });
   }

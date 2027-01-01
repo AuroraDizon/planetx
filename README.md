@@ -147,7 +147,7 @@ android/build.sh                                                # Android (the s
 - `web/` is the app's screens, built into the program.
 - `web-src/dice3d.js` is the 3D dice; `tools/build-dice.sh` bundles it with three.js and cannon-es.
 - `tools/srd.py` makes `web/srd/` from the SRD 5.2.1 data.
-- `tools/winres.py planetx.ico 1.3.2` remakes the Windows icon and version details.
+- `tools/winres.py planetx.ico 1.4.0` remakes the Windows icon and version details.
 - Leave Windows builds unstripped: stripped Go programs set off antivirus programs more often.
 
 ### Releases and one-click updates

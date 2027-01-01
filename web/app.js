@@ -639,7 +639,7 @@ function roomLayout(room){
     : f === "forum" ? rf.forum !== false && !isVault(room)
     : f === "files" ? rf.files !== false && !isVault(room)
     : f === "watch" ? rf.watch !== false && MediaHub.kind("video").length > 0
-    : f === "read" ? rf.read !== false && MediaHub.libs.some(l => l.kind === "comics" || l.kind === "books")
+    : f === "read" ? rf.read !== false && !isVault(room)
     : f === "diary" ? rf[f] !== false : room.feature(f === "note" ? "notebook" : f)));
   const pref = localStorage.getItem("sl.side") || "story";
   S.side = feats.includes(pref) ? pref : feats.includes(S.side) ? S.side : feats[0] || "note";

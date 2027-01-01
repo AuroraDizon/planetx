@@ -355,3 +355,16 @@ body:has(#fmView) :is(#diceBtn,#diceTray,#chatPeek){display:none!important}
 .tok-turn.small{animation:none;box-shadow:0 0 0 2px #ffd76a,0 0 10px 3px rgba(255,205,90,.7)}
 @media (max-width:640px){.board-tools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.board-tools>*{flex:none}.board-sel{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.board-sel>*{flex:none}}
 .left>.tok-card{right:auto;left:10px}
+/* choosing a folder on the server's computer */
+.fp-scrim{z-index:30}.modal.fp{width:min(820px,100%);height:min(620px,calc(100dvh - 32px));display:flex;flex-direction:column;overflow:hidden}
+.fp-body{flex:1;min-height:0;display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px}.fp-side{overflow:auto;display:flex;flex-direction:column;gap:2px;padding-right:8px;border-right:1px solid var(--px-line)}
+.fp-place,.fp-row{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}.fp-place:hover,button.fp-row:hover{background:var(--px-soft)}.fp-place[aria-current]{background:rgba(var(--mine-rgb),.6)}
+.fp-main{min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px}.fp-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.fp-list{flex:1;min-height:0;overflow:auto}
+.fp-row i{font-style:normal;flex:none}.fp-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fp-row.file{opacity:.75}
+.fp-foot{display:flex;align-items:center;gap:8px;padding-top:10px;margin-top:10px;border-top:1px solid var(--px-line)}.fp-at{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.8}
+@media (max-width:640px){.fp-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.fp-side{flex-direction:row;border-right:0;padding:0 0 6px;border-bottom:1px solid var(--px-line)}.fp-place{width:auto;flex:none}}
+.fp-body{padding:0 20px}.modal.fp .fp-foot{margin-top:0;padding:12px 20px 16px}.fp-crumbs .wcrumb{background:none;border:0;border-radius:6px;padding:3px 5px;color:inherit;font:inherit;opacity:.75;cursor:pointer}.fp-crumbs .wcrumb:hover{background:var(--px-soft);opacity:1}.fp-crumbs .wcrumb:last-child{opacity:1;font-weight:600}
+@media (max-width:640px){.fp-body{padding:0 12px}.modal.fp .fp-foot{padding:10px 12px 12px}}
+/* the Library's search box, and dropping files on it */
+.r-top .r-find{flex:1 1 220px;max-width:420px}#readView.r-dropping{outline:2px dashed var(--accent,#c8323f);outline-offset:-8px}
+.r-itemwrap .r-dl{opacity:.75}.r-itemwrap:hover .r-dl,.r-dl:focus-visible{opacity:1}
